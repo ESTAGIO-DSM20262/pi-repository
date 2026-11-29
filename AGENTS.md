@@ -793,9 +793,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - A tabela `courses` (`id`, `name`, `abbreviation`, `active`) define os cursos que podem ser
   escolhidos. `users.course` continua guardando o **nome** do curso (sem chave estrangeira), então
   renomear um curso atualiza os usuários vinculados na mesma `db.batch`.
-- Migração: `src/db/migrations/20261102_courses.sql` (idempotente, aplicada por `npm run db:migrate`). Uma cópia da SQL
-  está em `drizzle-repair/20261102100000_courses/migration.sql`, mas o script `db:migrate:repair` e o
-  `drizzle-repair.config.ts` foram removidos, então essa pasta não é executada por nenhum comando.
+- Migração: `src/db/migrations/20261102_courses.sql` (idempotente, aplicada por `npm run db:migrate`).
   Ela cria a tabela, semeia **Desenvolvimento de Software Multiplataforma (DSM)**, padroniza
   variantes antigas como `D.S.M.` e transforma qualquer outro valor existente em `users.course` em
   curso, para ninguém ficar sem vínculo.
