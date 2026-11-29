@@ -1,126 +1,253 @@
+<div align="center">
+
+<img src="public/brand/fatec-itaquera-cor.png" alt="Fatec Itaquera" height="64" />
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="public/brand/cps-cor.png" alt="Centro Paula Souza" height="64" />
+
 # Acervo Acadêmico Fatec
 
-Sistema desenvolvido para centralizar e disponibilizar os Projetos Integradores da Fatec Itaquera, permitindo a consulta e organização dos projetos acadêmicos.
+**O lar dos Projetos Integradores da Fatec Itaquera.**
+Cadastre, acompanhe, indique e divulgue os PIs do curso em um só lugar.
 
-## Tecnologias
+[![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.tech)
+[![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)](https://orm.drizzle.team)
+[![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![Biome](https://img.shields.io/badge/lint-Biome-60A5FA?logo=biome&logoColor=white)](https://biomejs.dev)
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- PostgreSQL (Neon) + Drizzle ORM
-- [better-auth](https://www.better-auth.com/)
+[Funcionalidades](#-funcionalidades) ·
+[Arquitetura](#-arquitetura) ·
+[Como executar](#-como-executar) ·
+[API pública](#-api-pública-melhor-pi) ·
+[Deploy](#-deploy) ·
+[Integrantes](#-integrantes)
 
-## Autenticação
-
-- O sistema aceita endereços de e-mail válidos de qualquer domínio. O sufixo do e-mail não determina o papel ou as permissões da conta.
-- Os papéis (`student`, `professor` e `admin`) ficam registrados no banco de dados e são definidos no cadastro administrativo. Contas criadas automaticamente por autenticação social recebem `student` como papel inicial, que pode ser alterado por um administrador.
-- Dois métodos de acesso: **e-mail e senha** ou **Microsoft (Entra ID)**, quando configurado.
-- Contas de **e-mail e senha** são **pré-provisionadas** pelo painel administrativo (não há autocadastro). Use `npm run db:seed` para criar contas de desenvolvimento.
-
-## Funcionalidades
-
-Atualmente, o projeto possui:
-
-- Login com e-mail/senha e com Microsoft
-- Redefinição de senha por e-mail (Resend)
-- Redirecionamento por papel (aluno / professor)
-- Áreas protegidas por sessão no servidor
-- Modais e pop-ups de aviso
-- Estrutura inicial para a Home e demais telas
-
-A recuperação de senha envia um link por e-mail (válido por 1 hora) usando o [Resend](https://resend.com).
-
-## Como executar
-
-Instale as dependências:
-
-```bash
-npm install
-```
-
-Configure as variáveis de ambiente:
-
-```bash
-cp .env.example .env
-```
-
-Preencha o `.env`:
-
-- `DATABASE_URL` — string de conexão do Postgres (Neon).
-- `BETTER_AUTH_SECRET` — gere com `openssl rand -base64 32`.
-- `BETTER_AUTH_URL` — URL base da aplicação (ex.: `http://localhost:3000`).
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` — credenciais do app no Microsoft Entra ID (opcionais em desenvolvimento).
-- `MICROSOFT_TENANT_ID` — escopo do provedor. Padrão `organizations` (qualquer tenant corporativo/escolar). **Em produção, informe o Tenant ID da Fatec** para restringir o login a um único tenant. O login com Microsoft só funciona para e-mails já cadastrados no sistema; quem não tem cadastro vê o aviso para procurar a secretaria.
-- `RESEND_API_KEY` — chave da API do Resend, usada no e-mail de redefinição de senha. Opcional em desenvolvimento: sem ela, o link de redefinição é impresso no console do `npm run dev`.
-- `EMAIL_FROM` — remetente dos e-mails, de um domínio verificado no Resend (ex.: `Acervo Acadêmico <no-reply@seu-dominio>`). Obrigatório em produção junto com `RESEND_API_KEY`.
-
-Aplique as migrações e crie as contas de desenvolvimento:
-
-```bash
-npm run db:migrate
-npm run db:seed
-```
-
-`npm run db:migrate` aplica tudo em sequência: primeiro as migrations do Drizzle (pasta `drizzle/`) e depois os scripts SQL de `src/db/migrations/`, em ordem cronológica. Os scripts SQL são registrados na tabela `sql_migrations`, então cada um roda uma única vez, e como são idempotentes também funcionam em bancos que já os receberam manualmente. Não é preciso executar nada à mão no Neon. Para rodar só a etapa dos scripts SQL, use `npm run db:migrate:sql`.
-
-Inicie o servidor de desenvolvimento:
-
-```bash
-npm run dev
-```
-
-### Login com Microsoft
-
-No Microsoft Entra ID, registre a URL de redirecionamento `{BETTER_AUTH_URL}/api/auth/callback/microsoft` e conceda as permissões delegadas `openid`, `profile`, `email`, `offline_access` e `User.Read`.
-
-O provedor opera em modo **multi-tenant** (`organizations`) por padrão. O e-mail recebido do Entra ID é usado para localizar a conta; o domínio não define as permissões, que vêm do papel cadastrado no banco. Quando o token não traz o claim `email`, o UPN (`preferred_username`) é usado como endereço de e-mail.
+</div>
 
 ---
 
-## Endpoint público: GET /api/projects/recommended
+## 📚 Sobre
 
-Localização: `src/app/api/projects/recommended/route.ts`
+O **Acervo Acadêmico** centraliza os Projetos Integradores (PIs) do curso de
+Desenvolvimento de Software Multiplataforma da Fatec Itaquera. Visitantes exploram o acervo;
+alunos acompanham as tarefas do próprio grupo; professores orientam, indicam e escolhem o
+**Melhor PI** de cada período letivo e semestre, que é publicado automaticamente no site da
+Fatec Itaquera.
 
-Endpoint sem autenticação que devolve os projetos escolhidos como "Melhor PI" de cada par ciclo/semestre. Foi criado para o widget de exibição no site da Fatec Itaquera (WordPress), mas pode ser consumido por qualquer cliente.
+A interface segue o Manual de Identidade Visual do Centro Paula Souza e foi pensada para ser
+acessível: tema escuro, alto contraste, modos para daltonismo, ajuste de texto e VLibras.
 
-### Como funciona
+## ✨ Funcionalidades
 
-A rota faz um `INNER JOIN` entre `semester_awards` e `projects` e mantém só os projetos ativos (`active = true`). Os resultados são ordenados por `selectedAt` decrescente, então os projetos premiados mais recentemente aparecem primeiro.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-Nenhuma autenticação é exigida. O endpoint responde ao preflight CORS (`OPTIONS`) sem consultar o banco.
+### 🔎 Acervo público
+- Busca, filtros (período letivo, semestre, curso, tema, tecnologia, orientador) e ordenação
+- Página de cada projeto com equipe, tecnologias, links e galeria
+- Selos **Indicado** e **Melhor PI do semestre**
 
-### Cache e CORS
+### 🎓 Aluno
+- Vê todas as tarefas e o histórico do projeto da sua equipe
+- Atualiza o status das tarefas do grupo e das atribuídas a ele
+- Notificações dentro da plataforma
 
-| Configuração | Valor |
-|---|---|
-| `Access-Control-Allow-Origin` | `*` (qualquer origem) |
-| `Cache-Control` no navegador | `max-age=120` (2 min) |
-| `Cache-Control` na CDN | `s-maxage=300` (5 min) |
-| `stale-while-revalidate` | 600 s (10 min) |
+</td>
+<td width="50%" valign="top">
 
-A consulta roda a cada requisição no servidor; o cache acontece no navegador e na CDN pelos cabeçalhos acima. Respostas de erro (500) usam `Cache-Control: no-store`, para que uma falha temporária não fique em cache.
+### 👩‍🏫 Professor
+- Cadastra projetos (formulário ou planilha `.xlsx`)
+- Cria tarefas, inclusive a mesma tarefa para vários projetos
+- Indica projetos por critérios e escolhe o Melhor PI
+- Painel com prazos, atrasos, projetos parados e carga dos alunos
 
-### Campos retornados por projeto
+### 🛡️ Administrador
+- Gerencia usuários (individual ou por planilha), cursos e projetos
+- Ativa, desativa e exclui projetos
+- Painel com indicadores do sistema e histórico de ações dos usuários
+
+</td>
+</tr>
+</table>
+
+**Contas e acesso**
+
+- Não há autocadastro: as contas são criadas pelo administrador e recebem um **convite por
+  e-mail** para definir a senha.
+- Login com **e-mail e senha** ou com **Microsoft (Entra ID)**, este apenas para contas já
+  cadastradas.
+- O papel (`student`, `professor` ou `admin`) fica no banco e nunca é deduzido do e-mail.
+- Redefinição de senha por e-mail ([Resend](https://resend.com)), com link válido por 1 hora.
+
+## 🏗️ Arquitetura
+
+O núcleo segue **DDD + Clean Architecture**: as dependências apontam sempre para dentro e as
+camadas internas não conhecem React, Next.js, better-auth, Drizzle nem Zod. Falhas esperadas
+são devolvidas como `Either`, em vez de exceções.
+
+```mermaid
+flowchart LR
+    subgraph Externas
+      APP["app / components<br/><sub>rotas e UI</sub>"]
+      PRES["presentation<br/><sub>contexto React, Zod</sub>"]
+      INFRA["infrastructure<br/><sub>better-auth, Drizzle, Resend</sub>"]
+    end
+    subgraph Núcleo
+      APPL["application<br/><sub>casos de uso</sub>"]
+      DOM["domain<br/><sub>entidades e portas</sub>"]
+      CORE["core<br/><sub>Either, Entity</sub>"]
+    end
+    APP --> PRES --> APPL
+    APP --> INFRA --> APPL
+    APPL --> DOM --> CORE
+```
+
+```
+src/
+├─ core/            blocos agnósticos (Either, Entity, ValueObject, UseCase)
+├─ domain/          entidades, value objects, erros e portas
+├─ application/     casos de uso (auth, projetos, cursos, usuários, dashboard…)
+├─ infrastructure/  adaptadores: better-auth, Drizzle/Neon, Resend, e-mails React Email
+├─ presentation/    contexto de auth, validação de formulários, acessibilidade
+├─ components/      componentes visuais
+├─ app/             rotas do App Router e route handlers da API
+├─ db/              schema Drizzle, migrações SQL e seed
+└─ test/            repositórios in-memory usados nos testes
+```
+
+> A documentação completa de regras, fluxos e decisões fica em [`AGENTS.md`](AGENTS.md).
+
+### Stack
+
+| Camada | Tecnologias |
+| --- | --- |
+| Front-end | Next.js 16 (App Router, React Compiler, Cache Components), React 19, Tailwind CSS 4 |
+| Formulários | React Hook Form + Zod |
+| Autenticação | [better-auth](https://www.better-auth.com/) (e-mail/senha e Microsoft Entra ID) |
+| Banco de dados | PostgreSQL no [Neon](https://neon.tech) + Drizzle ORM |
+| E-mail | Resend + React Email |
+| Qualidade | Vitest, Biome, Husky, lint-staged e Commitlint |
+| Infra | Docker, Caddy, GitHub Actions e DigitalOcean |
+
+## 🚀 Como executar
+
+### Pré-requisitos
+
+- **Node.js 20.9+** (a imagem de produção usa Node 24) e npm
+- Um banco **PostgreSQL**: o Neon ou um contêiner local
+
+### 1. Instale e configure
+
+```bash
+git clone https://github.com/ESTAGIO-DSM20262/pi-repository.git
+cd pi-repository
+npm install
+cp .env.example .env
+```
+
+Use o arquivo `.env` (não `.env.local`): os scripts do banco carregam só o `.env`.
+
+### 2. Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+| --- | :---: | --- |
+| `DATABASE_URL` | ✅ | String de conexão do Postgres (o Neon exige `?sslmode=require`) |
+| `BETTER_AUTH_SECRET` | ✅ | Segredo da sessão. Gere com `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | ✅ | URL base da aplicação, ex.: `http://localhost:3000` |
+| `RESEND_API_KEY` | Produção | Chave do Resend. Sem ela, em desenvolvimento, os links saem no console |
+| `EMAIL_FROM` | Produção | Remetente de um domínio verificado, ex.: `Acervo Acadêmico <no-reply@seu-dominio>` |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | — | Liga o login com Microsoft |
+| `MICROSOFT_TENANT_ID` | — | Padrão `organizations`. **Em produção, use o Tenant ID da Fatec** |
+
+<details>
+<summary><b>Banco local com Docker</b></summary>
+
+```bash
+docker run -d --name pi-postgres \
+  -e POSTGRES_USER=pi -e POSTGRES_PASSWORD=pi -e POSTGRES_DB=pi \
+  -p 5432:5432 postgres:16
+```
+
+`DATABASE_URL=postgresql://pi:pi@localhost:5432/pi`
+
+</details>
+
+<details>
+<summary><b>Login com Microsoft (Entra ID)</b></summary>
+
+1. Registre o redirecionamento `{BETTER_AUTH_URL}/api/auth/callback/microsoft`.
+2. Conceda as permissões delegadas `openid`, `profile`, `email`, `offline_access` e `User.Read`.
+3. O login só entra em contas já cadastradas; quem não tem cadastro vê o aviso para procurar a
+   secretaria. Quando o token não traz `email`, o UPN (`preferred_username`) é usado.
+
+</details>
+
+### 3. Prepare o banco e rode
+
+```bash
+npm run db:migrate   # migrações do Drizzle + scripts SQL de src/db/migrations/
+npm run db:seed      # contas de desenvolvimento
+npm run dev          # http://localhost:3000
+```
+
+`db:migrate` aplica primeiro as migrações de `drizzle/` e depois os scripts SQL de
+`src/db/migrations/`, em ordem de nome. Cada script fica registrado em `sql_migrations`, roda
+uma única vez e é idempotente, então nada precisa ser executado à mão no Neon.
+
+### Comandos
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` / `npm run start` | Build e servidor de produção |
+| `npm run lint` / `npm run lint:fix` | Verifica / corrige com o Biome |
+| `npm test` / `npm run test:watch` | Testes com Vitest |
+| `npm run db:migrate` | Aplica todas as migrações pendentes |
+| `npm run db:migrate:sql` | Aplica só os scripts SQL pendentes |
+| `npm run db:seed` | Cria as contas de desenvolvimento |
+| `npm run db:generate` | Gera migrações a partir do schema (revise o diff!) |
+| `npm run db:studio` | Abre o Drizzle Studio |
+| `npm run email:dev` | Pré-visualiza os e-mails em `http://localhost:3001` |
+
+## 🧪 Qualidade e convenções
+
+- **Testes** ficam ao lado do código (`*.test.ts`) e usam repositórios in-memory de
+  `src/test/repositories/`.
+- **Commits** seguem o [Conventional Commits](https://www.conventionalcommits.org)
+  (`feat: …`, `fix: …`), validados pelo Commitlint; o pre-commit roda o Biome.
+- **Estilo:** 2 espaços, 100 colunas, aspas simples, sem ponto e vírgula, imports com `@/`,
+  apenas exports nomeados e **sem comentários no código**: as explicações ficam no
+  [`AGENTS.md`](AGENTS.md).
+
+## 🏆 API pública: Melhor PI
+
+`GET /api/projects/recommended` lista os vencedores do **Melhor PI** de cada período letivo e
+semestre, do mais recente para o mais antigo. Ela alimenta o widget da aba *Projetos
+Integradores* do site da Fatec Itaquera (WordPress), cujo código não está neste repositório.
+
+- Sem autenticação, com CORS aberto (`Access-Control-Allow-Origin: *`) e `OPTIONS` respondendo 204.
+- Cache: `public, max-age=120, s-maxage=300, stale-while-revalidate=600`. Erros usam `no-store`.
+- Só projetos ativos. E-mails e IDs de usuário nunca são expostos.
+
+<details>
+<summary><b>Campos e exemplo de resposta</b></summary>
 
 | Campo | Tipo | Descrição |
-|---|---|---|
-| `id` | `string` | Identificador único do projeto |
-| `title` | `string` | Título do projeto |
-| `summary` | `string` | Resumo do projeto |
-| `cycle` | `string` | Ciclo letivo, ex.: `2026/2` |
+| --- | --- | --- |
+| `id` | `string` | Identificador do projeto |
+| `title` / `summary` | `string` | Título e resumo |
+| `cycle` | `string` | Período letivo, ex.: `2026/2` |
 | `semester` | `number` | Semestre do curso (1 a 6) |
-| `advisorName` | `string` | Nome do orientador principal |
-| `languages` | `string[]` | Linguagens de programação |
-| `stack` | `string[]` | Tecnologias e ferramentas |
+| `advisorName` | `string` | Orientador principal |
+| `languages` / `stack` | `string[]` | Linguagens e tecnologias |
 | `theme` | `string` | Tema do projeto |
-| `status` | `string` | Situação do projeto (sempre `publicado`, pois só projetos concluídos podem ser escolhidos) |
-| `selectedAt` | `string` | Data ISO em que o projeto foi escolhido |
-| `projectUrl` | `string` | Endereço da página do projeto, montado a partir do domínio que recebeu a requisição |
-
-Dados pessoais como `advisorEmail`, `memberEmails` e `createdByUserId` não são expostos.
-
-### Exemplo de resposta
+| `status` | `string` | Sempre `publicado` |
+| `selectedAt` | `string` | Data ISO da escolha |
+| `projectUrl` | `string` | Página do projeto, montada com a origem da requisição |
 
 ```json
 [
@@ -141,173 +268,48 @@ Dados pessoais como `advisorEmail`, `memberEmails` e `createdByUserId` não são
 ]
 ```
 
-### Widget WordPress
+</details>
 
-Para exibir os projetos no site da Fatec Itaquera, use um bloco "HTML personalizado" no editor Gutenberg que busque os dados neste endpoint. O widget deve:
+## ☁️ Deploy
 
-- Buscar os dados dinamicamente neste endpoint
-- Seguir o visual do site da Fatec Itaquera (cores, tipografia, divisores)
-- Exibir cada projeto como um card com título, resumo, ciclo, semestre, orientador, tecnologias e link para a página do projeto (`projectUrl`)
-- Manter a ordem da resposta (premiados mais recentes primeiro)
+A produção roda em um droplet da **DigitalOcean** com Docker Compose (`deploy/`): o contêiner
+da aplicação (saída `standalone` do Next.js) fica atrás do **Caddy**, que cuida do HTTPS
+automático. O banco continua no Neon.
 
-O código do widget não está neste repositório.
-
----
-
-## Guia de deploy e configuração
-
-Este guia reúne o necessário para alguém que não conhece o projeto instalar as dependências, configurar o ambiente, conectar o banco de dados e o serviço de e-mail e publicar a aplicação na Vercel.
-
-### Pré-requisitos
-
-- Node.js 20.9 ou superior (exigido pelo Next.js 16; confira com `node -v`)
-- npm (vem junto com o Node.js)
-- Conta no GitHub com acesso ao repositório
-- Conta na Vercel (para o deploy em produção)
-- Banco PostgreSQL (o projeto usa o Neon)
-- Conta no Resend (para envio de e-mail em produção)
-
-### Instalação local
-
-```bash
-git clone https://github.com/ESTAGIO-DSM20262/pi-repository.git
-cd pi-repository
-npm install
-cp .env.example .env
+```mermaid
+flowchart LR
+    PR["Pull request"] -->|lint, testes, build| CI["GitHub Actions"]
+    MAIN["Push na main"] --> CI
+    CI -->|imagens sha-commit| GHCR["GHCR"]
+    GHCR --> DEPLOY["deploy.sh no servidor"]
+    DEPLOY -->|1. npm run db:migrate| NEON[("Neon")]
+    DEPLOY -->|2. sobe app + Caddy| APP["Acervo em HTTPS"]
 ```
 
-Use o arquivo `.env` (não `.env.local`): os scripts do banco (`db:migrate`, `db:seed`) carregam só o `.env`.
+- Em todo PR, a pipeline roda lint, testes e o build das imagens.
+- Na `main`, publica as imagens no GHCR e executa `deploy.sh`, que **aplica as migrações antes
+  de trocar a versão**. Se a migração falhar, a versão atual continua no ar.
+- Os segredos ficam só no `.env` do servidor; o repositório e as imagens não guardam nenhum.
+- Rollback: `ssh deploy@<host> /opt/acervo/deploy.sh <tag-anterior>`.
 
-### Variáveis de ambiente
+Os detalhes (domínio, segredos do GitHub, logs e servidor) estão na seção *Deploy* do
+[`AGENTS.md`](AGENTS.md).
 
-A lista completa e o papel de cada variável estão em [Como executar](#como-executar) e no `.env.example`. Em produção são obrigatórias `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY` e `EMAIL_FROM`. As variáveis `MICROSOFT_*` só são necessárias se o login com a conta Microsoft for usado.
+## 👥 Integrantes
 
-Para gerar um valor seguro para `BETTER_AUTH_SECRET`:
+<table>
+<tr>
+<td align="center"><a href="https://github.com/AlvaroSena"><img src="https://github.com/AlvaroSena.png" width="80" alt="" /><br /><sub><b>Alvaro Barbosa Sena</b></sub></a></td>
+<td align="center"><a href="https://github.com/Ianesamanda"><img src="https://github.com/Ianesamanda.png" width="80" alt="" /><br /><sub><b>Amanda Ianes da Fonseca</b></sub></a></td>
+<td align="center"><a href="https://github.com/deletrr"><img src="https://github.com/deletrr.png" width="80" alt="" /><br /><sub><b>Danilo da Silva Paulino</b></sub></a></td>
+</tr>
+<tr>
+<td align="center"><a href="https://github.com/FelipeRCod"><img src="https://github.com/FelipeRCod.png" width="80" alt="" /><br /><sub><b>Felipe Rocha de Oliveira</b></sub></a></td>
+<td align="center"><a href="https://github.com/GustavoJoia"><img src="https://github.com/GustavoJoia.png" width="80" alt="" /><br /><sub><b>Gustavo de Souza Costa Joia</b></sub></a></td>
+<td align="center"><a href="https://github.com/Lucas-Retanero"><img src="https://github.com/Lucas-Retanero.png" width="80" alt="" /><br /><sub><b>Lucas Retanero A. R. de Oliveira</b></sub></a></td>
+</tr>
+</table>
 
-```bash
-openssl rand -base64 32
-```
-
----
-
-### Banco de dados
-
-A aplicação usa PostgreSQL com Drizzle ORM.
-
-#### Neon (configuração atual do projeto)
-
-1. Acesse [neon.tech](https://neon.tech) e crie uma conta
-2. Crie um projeto e, dentro dele, um banco de dados
-3. Em **Connection Details**, copie a string de conexão no formato:
-   ```
-   postgresql://usuario:senha@ep-xxxx.us-east-2.aws.neon.tech/nomebanco?sslmode=require
-   ```
-4. Cole essa string em `DATABASE_URL` no `.env`
-
-O Neon exige `?sslmode=require`.
-
-#### PostgreSQL local (desenvolvimento)
-
-Para desenvolver sem depender de serviços externos:
-
-```bash
-docker run -d \
-  --name pi-postgres \
-  -e POSTGRES_USER=pi \
-  -e POSTGRES_PASSWORD=pi \
-  -e POSTGRES_DB=pi \
-  -p 5432:5432 \
-  postgres:16
-```
-
-String de conexão resultante: `DATABASE_URL=postgresql://pi:pi@localhost:5432/pi`.
-
-#### Aplicando as migrations
-
-Depois de configurar `DATABASE_URL`, crie as tabelas no banco:
-
-```bash
-npm run db:migrate
-```
-
-O comando aplica as migrations do Drizzle e depois os scripts SQL de `src/db/migrations/`, em ordem. Cada script roda uma única vez e pode ser executado de novo com segurança.
-
----
-
-### Envio de e-mail com Resend
-
-O projeto usa o [Resend](https://resend.com) para os e-mails de convite de conta (definir a senha inicial) e de redefinição de senha.
-
-1. Crie uma conta em [resend.com](https://resend.com)
-2. Em **API Keys**, gere uma chave e cole em `RESEND_API_KEY`
-3. Em **Domains**, adicione e verifique o domínio do remetente (registros DNS indicados pelo Resend)
-4. Preencha `EMAIL_FROM` com um remetente desse domínio, ex.: `Acervo Acadêmico <no-reply@seu-dominio>`
-
-Em desenvolvimento, sem essas variáveis, os links são impressos no console do `npm run dev`. Em produção, sem elas, o envio falha.
-
----
-
-### Deploy na Vercel
-
-A Vercel é o provedor de hospedagem atual do projeto.
-
-#### Pelo painel web (recomendado para o primeiro deploy)
-
-1. Acesse [vercel.com](https://vercel.com) e entre com a conta do GitHub
-2. Clique em **Add New > Project**
-3. Importe o repositório `ESTAGIO-DSM20262/pi-repository`
-4. Em **Environment Variables**, adicione as variáveis da seção anterior
-5. Clique em **Deploy**
-
-A Vercel detecta o Next.js e configura o build automaticamente. As migrations não rodam no deploy: execute `npm run db:migrate` apontando para o banco de produção sempre que houver migrations novas.
-
-#### Pela Vercel CLI
-
-```bash
-npm install -g vercel
-vercel login
-vercel          # deploy de preview
-vercel --prod   # deploy de produção
-```
-
-#### Variáveis de ambiente na Vercel
-
-Depois do primeiro deploy, as variáveis ficam em **Project > Settings > Environment Variables**. Defina cada uma para **Production**, **Preview** e **Development** conforme necessário. `BETTER_AUTH_URL` deve apontar para a URL real de produção.
-
-#### Domínio personalizado
-
-1. Vá em **Project Settings > Domains**
-2. Adicione o domínio e configure os registros DNS indicados pela Vercel
-3. A Vercel emite o certificado SSL automaticamente
-
-Ao trocar o domínio, atualize `BETTER_AUTH_URL` e, se usar o login Microsoft, a URL de redirecionamento no Entra ID.
-
----
-
-### Comandos úteis
-
-| Comando | Descrição |
-|---|---|
-| `npm run dev` | Servidor de desenvolvimento em `http://localhost:3000` |
-| `npm run build` | Build de produção |
-| `npm run start` | Servidor com o build de produção |
-| `npm run lint` | Verifica o código com o Biome (`npm run lint:fix` corrige) |
-| `npm test` | Roda os testes (Vitest) |
-| `npm run db:migrate` | Aplica as migrations no banco configurado |
-| `npm run db:seed` | Cria as contas de desenvolvimento |
-| `npm run db:generate` | Gera migrations a partir do schema |
-| `npm run db:studio` | Abre o Drizzle Studio |
-| `npm run email:dev` | Pré-visualiza os templates de e-mail em `http://localhost:3001` |
-
----
-
-## Integrantes
-
-| Nome | GitHub |
-|---|---|
-| Alvaro Barbosa Sena | [AlvaroSena](https://github.com/AlvaroSena) |
-| Amanda Ianes da Fonseca | [Ianesamanda](https://github.com/Ianesamanda) |
-| Danilo da Silva Paulino | [deletrr](https://github.com/deletrr) |
-| Felipe Rocha de Oliveira | [FelipeRCod](https://github.com/FelipeRCod) |
-| Gustavo de Souza Costa Joia | [GustavoJoia](https://github.com/GustavoJoia) |
-| Lucas Retanero Almeida Rodrigues de Oliveira | [Lucas-Retanero](https://github.com/Lucas-Retanero) |
+<div align="center">
+<sub>Projeto Integrador · Desenvolvimento de Software Multiplataforma · Fatec Itaquera · Centro Paula Souza</sub>
+</div>
