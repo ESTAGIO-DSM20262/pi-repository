@@ -515,11 +515,11 @@ export function ProjectFormPage({
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className={labelClass} htmlFor="project-course">
-                    Curso superior de graduação
-                  </label>
                   {courses.length > 1 ? (
                     <>
+                      <span className={labelClass}>
+                        Curso superior de graduação <Required />
+                      </span>
                       <SelectDropdown
                         value={course}
                         ariaLabel="Curso do projeto"
@@ -535,6 +535,9 @@ export function ProjectFormPage({
                     </>
                   ) : (
                     <>
+                      <label className={labelClass} htmlFor="project-course">
+                        Curso superior de graduação
+                      </label>
                       <input
                         id="project-course"
                         className={fieldClass}

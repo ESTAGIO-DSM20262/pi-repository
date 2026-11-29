@@ -161,6 +161,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const canManageProjectActivation = viewer !== null && canManageActivation(project, viewer)
   const canDeleteInactiveProject = viewer !== null && canDeleteProject(viewer)
 
+  const courseAbbreviation = await findCourseAbbreviation(project.course ?? null)
+
   let verification: ProjectVerificationSummary | null = null
   if (project.status === 'publicado') {
     verification = await new GetProjectVerificationUseCase(
@@ -181,7 +183,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       canDelete={canDeleteInactiveProject}
       verification={verification}
       viewerEmail={viewer?.email ?? null}
-      courseName={project.course ? await findCourseAbbreviation(project.course) : null}
+      courseAbbreviation={courseAbbreviation}
     />
   )
 }

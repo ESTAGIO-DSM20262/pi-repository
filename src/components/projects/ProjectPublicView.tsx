@@ -33,7 +33,7 @@ interface ProjectPublicViewProps {
   canDelete?: boolean
   verification?: ProjectVerificationSummary | null
   viewerEmail?: string | null
-  courseName?: string | null
+  courseAbbreviation?: string | null
 }
 
 function GithubIcon() {
@@ -370,7 +370,7 @@ export function ProjectPublicView({
   canDelete = false,
   verification = null,
   viewerEmail = null,
-  courseName = null,
+  courseAbbreviation = null,
 }: ProjectPublicViewProps) {
   const details = project.publicDetails
   const team = project.teamMembers?.length ? project.teamMembers : (details?.team ?? [])
@@ -392,7 +392,9 @@ export function ProjectPublicView({
   const externalLinks = details?.externalLinks ?? []
   const courseLabel =
     details?.courseLabel ??
-    [courseName ?? project.course, `${project.semester}º Semestre`].filter(Boolean).join(' — ')
+    [courseAbbreviation ?? project.course, `${project.semester}º Semestre`]
+      .filter(Boolean)
+      .join(' — ')
   const summary = project.summary
   const progressMembers = project.memberEmails
     .map((email) => {
