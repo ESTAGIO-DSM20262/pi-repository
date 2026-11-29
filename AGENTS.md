@@ -442,11 +442,12 @@ documente aqui.
 ## 16. Cadastro de projetos e filtros do painel
 
 - **Persistência:** projetos criados pela interface ficam na tabela `projects`
-  (`src/db/migrations/20261021_projects.sql`, espelhada em `db/schema.ts`). Os projetos
-  demonstrativos continuam em `mock-projects.ts`. `DbProjectRepository`
+  (`src/db/migrations/20261021_projects.sql`, espelhada em `db/schema.ts`). Não há projetos
+  demonstrativos (os arquivos `mock-projects.ts` e `mock-project-repository.ts` foram removidos).
+  `DbProjectRepository`
   (`infrastructure/projects/db-project-repository.ts`) lê somente registros persistidos e faz
-  a busca por ID diretamente no banco. `CompositeProjectRepository` combina o adaptador de banco
-  com `MockProjectRepository` na raiz de composição. Erros de banco não são ocultados.
+  a busca por ID diretamente no banco. `CompositeProjectRepository` apenas delega ao adaptador de banco
+  e é a raiz de composição usada pelas telas e APIs. Erros de banco não são ocultados.
 - **Validação:** `application/projects/create-project.ts` (`parseCreateProjectInput`) valida e
   normaliza a entrada e devolve `Either<InvalidProjectError, CreateProjectInput>`. O formulário usa
   React Hook Form + Zod (`presentation/projects/validation.ts`, `mode: 'onTouched'`) e também valida
@@ -488,8 +489,7 @@ documente aqui.
   imagens) e ainda troca o orientador principal. O corpo do `PATCH` é o mesmo nos dois escopos
   (`parseUpdateProjectInput`); a única diferença é que, no `admin`, `advisorEmail` é aceito.
   Indicar o projeto continua exclusivo dos orientadores (`canVerifyProject`). Aluno nunca edita.
-  Projetos demonstrativos (`mock-projects.ts`) não existem na tabela `projects` e por isso não são
-  editáveis. Projeto desativado só pode ser editado por administrador.
+  Projeto desativado só pode ser editado por administrador.
 - **Rota e tela:** `/projetos/[id]/editar` (servidor) carrega o projeto e renderiza
   `ProjectFormPage` com `mode="edit"` e o `scope` devolvido pelo acesso. A página do projeto
   mostra o botão vermelho "Editar projeto" quando `canEditProject` é verdadeiro.
@@ -527,7 +527,6 @@ documente aqui.
 - **Excluir:** somente o administrador e somente com o projeto desativado
   (`DeleteProjectUseCase`, `DELETE /api/projects/[id]`, 409 se ativo). A exclusão apaga, em um único
   lote, revisões, tarefas, favoritos e o projeto; as verificações saem por `ON DELETE CASCADE`.
-  Projetos demonstrativos não podem ser desativados nem excluídos.
 - **Tarefas por autor:** `GET /api/projects/[id]/progress` devolve `createdByName`,
   `lastEditedByName`, `lastEditedAt` e `canEdit` por tarefa, e `changedByName` nas revisões. O
   professor só edita as tarefas que ele mesmo criou (`canEditProgressTask`, 403 no `PATCH` caso
@@ -665,7 +664,7 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
 - **Importação de usuários:** as listas de linhas inválidas, ignoradas e usuários criados usam
   `scrollbar-danger`, `scrollbar-warning` e `scrollbar-success` (`globals.css`), com a mesma cor do
   cartão. A lista de criados mostra nome, e-mail e perfil, nunca a senha temporária.
-- **Dropdown de semestre letivo (ciclo):** na home (`FilterPanel`), no filtro de ciclo da lista de
+- **Dropdown de período letivo (ciclo):** na home (`FilterPanel`), no filtro de ciclo da lista de
   projetos do painel e na escolha de ciclo da seção Melhor PI, o `SelectDropdown` é `searchable` e
   lista só os 6 mais recentes (`RECENT_SEMESTER_LIMIT`, opção "Todos" fixa via `pinnedCount`),
   com a dica "Pesquise para ver os demais". A pesquisa percorre todos os ciclos existentes; um ciclo
@@ -825,8 +824,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   Só a primeira letra de cada nome fica maiúscula; "de", "da", "do", "das", "dos", "e", "di", "du" e
   "del" ficam minúsculos fora da primeira palavra; hífen e apóstrofo reiniciam a capitalização
   (`Ana-Clara`, `D'Ávila`). O cadastro individual não altera o que o administrador digita.
-- Fora do escopo: o campo "Curso superior de graduação" do formulário de projeto continua fixo e
-  somente leitura (projetos não guardam curso).
+- Projetos também guardam o curso (`projects.course`); veja a seção 30.
 
 ## 25. Cadastro de projetos em massa por planilha
 
@@ -847,7 +845,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   lista tem uma nota no cabeçalho e uma mensagem ao selecionar a célula. E-mails (orientadores,
   alunos, líder) e links continuam digitados, pois dependem de quem está cadastrado. O arquivo é
   binário: ao mudar os temas ou o catálogo de tecnologias, atualize também a aba **Listas** e as
-  referências das listas na aba **Projetos**. Colunas: título, resumo, descrição detalhada, ciclo, semestre, tema, situação,
+  referências das listas na aba **Projetos**. Colunas: título, resumo, descrição detalhada, ciclo (ou período letivo), semestre, curso, tema, situação,
   orientador principal, orientadores adicionais, e-mails dos alunos, líder do grupo, linguagens,
   tecnologias e ferramentas e os links de repositório, site, protótipo e vídeo. **Imagens e tarefas
   não fazem parte da planilha.**
@@ -920,14 +918,11 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   os projetos ativos do sistema e filtra também por orientador principal e por situação
   (padrão: em andamento). A regra de seleção e de filtro está em
   `application/projects/bulk-task-selection.ts`.
-- **Projetos repetidos na lista:** a lista do painel vem de `CompositeProjectRepository` (banco +
-  projetos demonstrativos). Um mesmo projeto podia aparecer duas vezes (id repetido ou projeto real
-  com o mesmo título, ciclo e semestre de um demonstrativo) e, como a API só consultava o banco, a
-  cópia demonstrativa era ignorada com "Projeto não encontrado". `bulkTaskCandidates` agora passa
-  por `dedupeProjects` (`application/projects/dedupe-projects.ts`, mantém a primeira entrada por id e por título normalizado + ciclo +
-  semestre, e o banco vem antes dos demonstrativos) e `POST /api/projects/bulk-tasks` usa
-  `CompositeProjectRepository`, a mesma fonte do painel e do acesso ao progresso, então todo projeto
-  listado é atribuível.
+- **Projetos repetidos na lista:** a lista do painel vem de `CompositeProjectRepository` (somente
+  banco). `bulkTaskCandidates` passa por `dedupeProjects` (`application/projects/dedupe-projects.ts`,
+  mantém a primeira entrada por id e por título normalizado + ciclo + semestre) e
+  `POST /api/projects/bulk-tasks` usa a mesma fonte do painel e do acesso ao progresso, então todo
+  projeto listado é atribuível.
 - **Quem pode atribuir** (`AssignTaskToProjectsUseCase`, mesma regra de `canManageProgress`):
   orientador principal em projeto ativo e em andamento; administrador em qualquer projeto. A
   verificação é refeita no servidor para cada projeto: projeto ignorado nunca impede os demais e
@@ -995,6 +990,15 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   sistema e oferece "Voltar ao acervo" (`/`) e "Ir para o meu painel" (`/painel`, que redireciona
   conforme o perfil ou leva ao login). O número 404 é decorativo (`aria-hidden`); o título da
   página é o `h1`.
+
+## 30. Correções da reunião de 26/11/2026
+
+- **Sem dados mocados:** `mock-projects.ts` e `mock-project-repository.ts` foram removidos. `CompositeProjectRepository` apenas delega ao `DbProjectRepository`; a página do projeto não consulta mais mocks para decidir permissões. Projetos reais vivem só na tabela `projects`.
+- **Nomenclatura:** o período do ano (ex.: 2026/2) chama-se sempre **período letivo** na interface (home, painel, Melhor PI, cadastro, importação). No código continua `cycle`. **Semestre** é a etapa do curso (1º a 6º). A planilha de importação aceita as colunas "Ciclo", "Ciclo letivo" ou "Período letivo".
+- **Curso do projeto:** `projects.course` guarda o nome do curso (migration `20261126_project_course.sql`, que preenche projetos antigos com DSM). `resolveProjectCourse` (`application/courses/course-rules.ts`) valida: só curso ativo, ou manter o atual na edição; com um único curso ativo ele é usado quando o campo vem vazio; com vários, a escolha é obrigatória. `POST /api/projects`, `PATCH /api/projects/[id]` e `POST /api/projects/bulk` passam a lista de `listCourses()` aos casos de uso. O formulário mostra um dropdown quando há mais de um curso ativo e um campo somente leitura quando há um só. A planilha tem a coluna "Curso" (nome, sigla ou `Nome (SIGLA)`), que pode ficar vazia só quando há um único curso ativo. Limitação: `semester_awards` continua único por período letivo e semestre, sem separar por curso.
+- **Filtro da home:** o grupo "Semestre" lista 1º a 6º. O filtro "Curso" só aparece quando há mais de um curso ativo (`courses` vem de `listCourses()` na página inicial); o chip e a remoção usam o id `course`.
+- **Paginação dos painéis:** "Projetos Cadastrados"/"Seus Projetos" e "Favoritos" paginam com o componente `Pagination`: 4 por página abaixo de 640px e 8 a partir dele (`PROJECTS_PAGE_SIZE`, `libs/usePageSize.ts`). Mudar qualquer filtro volta à página 1.
+- **Dropdown de curso no mobile:** grids de formulários com `SelectDropdown` usam `grid-cols-1 sm:grid-cols-2` e filhos com `min-w-0`; o botão do dropdown e o corpo dos modais cortam o excesso de largura.
 
 ## Acessibilidade (branch `feat/acessibilidade`)
 
