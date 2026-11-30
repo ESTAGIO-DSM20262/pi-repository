@@ -1,6 +1,7 @@
 import type { UseCase } from '@/core/application/use-case'
 import { type Either, left, right } from '@/core/either'
 import { isProjectActive } from '@/domain/enterprise/entities/project-advisors'
+import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type { ProjectReader } from '@/domain/enterprise/repositories/project-reader'
 import type { ProjectRepository } from '@/domain/enterprise/repositories/project-repository'
 import { ProjectOperationError } from './project-operation-error'
@@ -17,6 +18,7 @@ export class DeleteProjectUseCase
   constructor(
     private readonly reader: ProjectReader,
     private readonly projects: ProjectRepository,
+    private readonly imageStorage?: ProjectImageStorage,
   ) {}
 
   async execute({
@@ -36,6 +38,13 @@ export class DeleteProjectUseCase
       )
     }
     await this.projects.delete(projectId)
+    if (this.imageStorage) {
+      const storage = this.imageStorage
+      const urls = (project.publicDetails?.images ?? [])
+        .map((image) => image.url)
+        .filter((url) => storage.isOwnUrl(url))
+      if (urls.length > 0) await storage.remove(urls)
+    }
     return right({ id: projectId })
   }
 }
