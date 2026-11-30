@@ -4,6 +4,7 @@ import { listCourses } from '@/infrastructure/courses/course-queries'
 import { DbTaskEventNotifier } from '@/infrastructure/notifications/notify-task-event'
 import { DbProjectCommandRepository } from '@/infrastructure/projects/db-project-command-repository'
 import { DbProjectUserDirectory } from '@/infrastructure/projects/db-project-user-directory'
+import { makeProjectImageStorage } from '@/infrastructure/storage/make-project-image-storage'
 import { auth } from '@/libs/auth'
 
 function jsonError(message: string, status: number) {
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
       new DbProjectCommandRepository(),
       new DbProjectUserDirectory(),
       new DbTaskEventNotifier(),
+      makeProjectImageStorage(),
     )
     const result = await useCase.execute({ sessionUserId, body, courses: await listCourses() })
     if (result.isLeft()) {
