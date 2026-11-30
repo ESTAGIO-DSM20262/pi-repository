@@ -9,6 +9,7 @@ import { getProjectAdvisors } from '@/domain/enterprise/entities/project-advisor
 import { toProjectLinkInputs } from '@/domain/enterprise/entities/project-details'
 import { listCourses } from '@/infrastructure/courses/course-queries'
 import { listActiveProjectPeople } from '@/infrastructure/projects/list-active-project-people'
+import { isProjectImageStorageConfigured } from '@/infrastructure/storage/make-project-image-storage'
 import { auth } from '@/libs/auth'
 import { resolveProjectEditAccess } from '@/libs/project-edit-access'
 import type { ProjectPersonOption } from '@/presentation/projects/project-person'
@@ -101,6 +102,7 @@ export default async function EditProjectPage({ params }: EditProjectPageProps) 
       students={students}
       professors={knownProfessors}
       courses={buildCourseSelectOptions(courses, project.course)}
+      imageUploadEnabled={isProjectImageStorageConfigured()}
       backHref={`/projetos/${encodeURIComponent(project.id)}`}
       projectId={project.id}
       initialValues={initialValues}

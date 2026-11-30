@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectStatus } from '@/domain/enterprise/entities/project'
 import { InMemoryProjectCommandRepository } from '@/test/repositories/in-memory-project-command-repository'
+import {
+  IN_MEMORY_IMAGE_BASE_URL,
+  InMemoryProjectImageStorage,
+} from '@/test/repositories/in-memory-project-image-storage'
 import { InMemoryProjectUserDirectory } from '@/test/repositories/in-memory-project-user-directory'
 import { InMemoryProjectVerificationRepository } from '@/test/repositories/in-memory-project-verification-repository'
 import { UpdateProjectUseCase } from './update-project-use-case'
@@ -269,6 +273,47 @@ describe('UpdateProjectUseCase', () => {
     await useCase.execute({ project, viewer: professorViewer, scope: 'full', body: fullBody })
 
     expect(repository.projects.get('project-1')?.publicDetails?.images).toEqual(images)
+  })
+
+  it('recusa imagem fora do armazenamento e apaga do armazenamento as removidas', async () => {
+    const { repository, verifications } = seed()
+    const storage = new InMemoryProjectImageStorage()
+    const directory = new InMemoryProjectUserDirectory(
+      [],
+      [advisorPerson, satellitePerson, thirdPerson],
+      [student],
+    )
+    const useCase = new UpdateProjectUseCase(repository, directory, verifications, storage)
+    const kept = `${IN_MEMORY_IMAGE_BASE_URL}/projects/2026/11/kept.png`
+    const dropped = `${IN_MEMORY_IMAGE_BASE_URL}/projects/2026/11/dropped.png`
+    const legacy = 'https://antigo.exemplo.com/legado.png'
+    const toImage = (url: string) => ({ title: '', url, orientation: 'horizontal' as const })
+    const project = {
+      id: 'project-1',
+      status: 'em_andamento' as const,
+      advisor: principal,
+      coAdvisors: [satellite],
+      memberEmails: [student.email],
+      publicDetails: { images: [kept, dropped, legacy].map(toImage) },
+    }
+
+    const foreign = await useCase.execute({
+      project,
+      viewer: professorViewer,
+      scope: 'full',
+      body: { ...fullBody, images: [toImage('https://intruso.com/x.png')] },
+    })
+    expect(foreign.isLeft() && foreign.value.status).toBe(400)
+    expect(storage.removed).toEqual([])
+
+    const result = await useCase.execute({
+      project,
+      viewer: professorViewer,
+      scope: 'full',
+      body: { ...fullBody, images: [kept, legacy].map(toImage) },
+    })
+    expect(result.isRight()).toBe(true)
+    expect(storage.removed).toEqual([dropped])
   })
 
   describe('verificação', () => {

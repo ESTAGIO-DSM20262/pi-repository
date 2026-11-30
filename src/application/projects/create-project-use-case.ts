@@ -5,6 +5,7 @@ import {
   buildProjectLinks,
   buildTechnologyGroups,
 } from '@/domain/enterprise/entities/project-details'
+import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type {
   ProjectCreateRecord,
   ProjectRepository,
@@ -15,6 +16,7 @@ import type { ProjectUserDirectory } from '@/domain/enterprise/repositories/proj
 import type { TaskEventNotifier } from '@/domain/enterprise/repositories/task-event-notifier'
 import { parseCreateProjectInput } from './create-project'
 import { ProjectOperationError } from './project-operation-error'
+import { findForeignImageUrl } from './upload-project-image'
 
 interface CreateProjectRequest {
   sessionUserId: string
@@ -34,6 +36,7 @@ export class CreateProjectUseCase
     private readonly projects: ProjectRepository,
     private readonly users: ProjectUserDirectory,
     private readonly notifier?: TaskEventNotifier,
+    private readonly imageStorage?: ProjectImageStorage,
   ) {}
 
   async execute({
@@ -60,6 +63,14 @@ export class CreateProjectUseCase
       return left(new ProjectOperationError(parsed.value.message, 400))
     }
     const input = parsed.value
+    if (input.images && this.imageStorage) {
+      const urls = input.images.map((image) => image.url)
+      if (findForeignImageUrl(urls, this.imageStorage)) {
+        return left(
+          new ProjectOperationError('Envie as imagens do projeto pelo próprio formulário.', 400),
+        )
+      }
+    }
     if (courses) {
       const course = resolveProjectCourse({ input: input.course, courses })
       if (!course.ok) return left(new ProjectOperationError(course.error, 400))

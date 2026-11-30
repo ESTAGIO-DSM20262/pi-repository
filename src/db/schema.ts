@@ -16,6 +16,7 @@ import {
 import type { NotificationType } from '@/domain/enterprise/entities/notification'
 import type {
   ProjectAdvisor,
+  ProjectImageOrientation,
   ProjectPublicDetails,
   ProjectStatus,
   ProjectTeamMember,
@@ -260,6 +261,30 @@ export const projects = pgTable(
     check('projects_co_advisors_check', sql`jsonb_typeof(${table.coAdvisors}) = 'array'`),
     check('projects_semester_check', sql`${table.semester} BETWEEN 1 AND 6`),
     check('projects_status_check', sql`${table.status} IN ('publicado', 'em_andamento')`),
+  ],
+)
+
+export const projectImages = pgTable(
+  'project_images',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    title: text('title').notNull().default(''),
+    orientation: text('orientation').$type<ProjectImageOrientation>().notNull(),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('project_images_url_unique').on(table.url),
+    index('project_images_project_position_idx').on(table.projectId, table.position),
+    check(
+      'project_images_orientation_check',
+      sql`${table.orientation} IN ('horizontal', 'vertical')`,
+    ),
+    check('project_images_position_check', sql`${table.position} >= 0`),
   ],
 )
 

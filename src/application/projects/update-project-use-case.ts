@@ -12,12 +12,14 @@ import {
   buildTechnologyGroups,
 } from '@/domain/enterprise/entities/project-details'
 import { buildVerificationSummary } from '@/domain/enterprise/entities/project-verification'
+import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type { ProjectRepository } from '@/domain/enterprise/repositories/project-repository'
 import type { ProjectUserDirectory } from '@/domain/enterprise/repositories/project-user-directory'
 import type { ProjectVerificationRepository } from '@/domain/enterprise/repositories/project-verification-repository'
 import { ProjectOperationError } from './project-operation-error'
 import type { ProjectViewer } from './project-permissions'
 import { type ProjectEditScope, parseUpdateProjectInput } from './update-project'
+import { findForeignImageUrl, listRemovedImageUrls } from './upload-project-image'
 
 interface ExistingProjectForUpdate {
   id: string
@@ -53,6 +55,7 @@ export class UpdateProjectUseCase
     private readonly projects: ProjectRepository,
     private readonly users: ProjectUserDirectory,
     private readonly verifications: ProjectVerificationRepository,
+    private readonly imageStorage?: ProjectImageStorage,
   ) {}
 
   async execute({
@@ -67,6 +70,16 @@ export class UpdateProjectUseCase
       return left(new ProjectOperationError(parsed.value.message, 400))
     }
     const input = parsed.value
+    const previousImageUrls = (project.publicDetails?.images ?? []).map((image) => image.url)
+    const nextImageUrls = input.fields.images?.map((image) => image.url)
+    if (nextImageUrls && this.imageStorage) {
+      const foreign = findForeignImageUrl(nextImageUrls, this.imageStorage, previousImageUrls)
+      if (foreign) {
+        return left(
+          new ProjectOperationError('Envie as imagens do projeto pelo próprio formulário.', 400),
+        )
+      }
+    }
 
     const resolvedAdvisors = await this.resolveAdvisors(
       project,
@@ -174,6 +187,12 @@ export class UpdateProjectUseCase
       verified,
     })
     await this.cleanVerifications(project, nextStatus, removedEmails)
+    if (nextImageUrls && this.imageStorage) {
+      const removedImages = listRemovedImageUrls(previousImageUrls, nextImageUrls).filter((url) =>
+        this.imageStorage?.isOwnUrl(url),
+      )
+      if (removedImages.length > 0) await this.imageStorage.remove(removedImages)
+    }
 
     return right({ id: project.id })
   }

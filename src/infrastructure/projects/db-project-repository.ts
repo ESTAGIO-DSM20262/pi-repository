@@ -1,12 +1,25 @@
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { projects, semesterAwards } from '@/db/schema'
-import type { Project } from '@/domain/enterprise/entities/project'
+import { projectImages, projects, semesterAwards } from '@/db/schema'
+import type { Project, ProjectImage } from '@/domain/enterprise/entities/project'
 import type { ProjectReader } from '@/domain/enterprise/repositories/project-reader'
+import { attachProjectImages, groupProjectImages } from './project-image-rows'
 
 type ProjectRow = typeof projects.$inferSelect
 
-export function toDomainProject(row: ProjectRow, bestOfSemester = false): Project {
+const imageColumns = {
+  projectId: projectImages.projectId,
+  url: projectImages.url,
+  title: projectImages.title,
+  orientation: projectImages.orientation,
+  position: projectImages.position,
+}
+
+export function toDomainProject(
+  row: ProjectRow,
+  bestOfSemester = false,
+  images?: ProjectImage[],
+): Project {
   return {
     id: row.id,
     title: row.title,
@@ -31,7 +44,7 @@ export function toDomainProject(row: ProjectRow, bestOfSemester = false): Projec
       label: row.theme,
       tone: row.status === 'publicado' ? 'blue' : 'slate',
     },
-    publicDetails: row.publicDetails ?? undefined,
+    publicDetails: attachProjectImages(row.publicDetails, images),
   }
 }
 
@@ -47,17 +60,22 @@ async function loadAwardedProjectIds() {
 
 export class DbProjectRepository implements ProjectReader {
   async findAll(): Promise<Project[]> {
-    const [rows, awarded] = await Promise.all([
+    const [rows, imageRows, awarded] = await Promise.all([
       db.select().from(projects).orderBy(desc(projects.createdAt)),
+      db.select(imageColumns).from(projectImages),
       loadAwardedProjectIds(),
     ])
-    return rows.map((row) => toDomainProject(row, awarded.has(row.id)))
+    const images = groupProjectImages(imageRows)
+    return rows.map((row) => toDomainProject(row, awarded.has(row.id), images.get(row.id)))
   }
 
   async findById(id: string): Promise<Project | null> {
-    const [row] = await db.select().from(projects).where(eq(projects.id, id)).limit(1)
+    const [[row], imageRows, awarded] = await Promise.all([
+      db.select().from(projects).where(eq(projects.id, id)).limit(1),
+      db.select(imageColumns).from(projectImages).where(eq(projectImages.projectId, id)),
+      loadAwardedProjectIds(),
+    ])
     if (!row) return null
-    const awarded = await loadAwardedProjectIds()
-    return toDomainProject(row, awarded.has(row.id))
+    return toDomainProject(row, awarded.has(row.id), groupProjectImages(imageRows).get(row.id))
   }
 }

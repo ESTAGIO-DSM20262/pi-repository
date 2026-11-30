@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '@/domain/enterprise/entities/project'
 import { InMemoryProjectCommandRepository } from '@/test/repositories/in-memory-project-command-repository'
+import {
+  IN_MEMORY_IMAGE_BASE_URL,
+  InMemoryProjectImageStorage,
+} from '@/test/repositories/in-memory-project-image-storage'
 import { InMemoryProjectReader } from '@/test/repositories/in-memory-project-reader'
 import { DeleteProjectUseCase } from './delete-project-use-case'
 
@@ -35,6 +39,29 @@ describe('DeleteProjectUseCase', () => {
 
     expect(result.isRight()).toBe(true)
     expect(repository.deletedIds).toEqual(['p-1'])
+  })
+
+  it('apaga do armazenamento as imagens do projeto excluído', async () => {
+    const storage = new InMemoryProjectImageStorage()
+    const own = `${IN_MEMORY_IMAGE_BASE_URL}/projects/2026/11/a.png`
+    const project: Project = {
+      ...makeProject(false),
+      publicDetails: {
+        images: [
+          { title: '', url: own, orientation: 'horizontal' },
+          { title: '', url: 'https://externo.com/b.png', orientation: 'vertical' },
+        ],
+      },
+    }
+    const useCase = new DeleteProjectUseCase(
+      new InMemoryProjectReader([project]),
+      new InMemoryProjectCommandRepository(),
+      storage,
+    )
+
+    await useCase.execute({ viewer: { role: 'admin' }, projectId: 'p-1' })
+
+    expect(storage.removed).toEqual([own])
   })
 
   it('não exclui projeto ativo e orienta a desativar antes', async () => {

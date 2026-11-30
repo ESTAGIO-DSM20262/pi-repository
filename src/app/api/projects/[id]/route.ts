@@ -6,6 +6,7 @@ import { DbProjectCommandRepository } from '@/infrastructure/projects/db-project
 import { DbProjectRepository } from '@/infrastructure/projects/db-project-repository'
 import { DbProjectUserDirectory } from '@/infrastructure/projects/db-project-user-directory'
 import { DbProjectVerificationRepository } from '@/infrastructure/projects/db-project-verification-repository'
+import { makeProjectImageStorage } from '@/infrastructure/storage/make-project-image-storage'
 import { auth } from '@/libs/auth'
 import { resolveProjectEditAccess } from '@/libs/project-edit-access'
 import { resolveProjectViewer } from '@/libs/project-viewer'
@@ -37,6 +38,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       new DbProjectCommandRepository(),
       new DbProjectUserDirectory(),
       new DbProjectVerificationRepository(),
+      makeProjectImageStorage(),
     )
     const result = await useCase.execute({
       project: access.project,
@@ -63,6 +65,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     const useCase = new DeleteProjectUseCase(
       new DbProjectRepository(),
       new DbProjectCommandRepository(),
+      makeProjectImageStorage(),
     )
     const result = await useCase.execute({ viewer, projectId: id })
     if (result.isLeft()) return jsonError(result.value.message, result.value.status)

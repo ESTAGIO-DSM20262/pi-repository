@@ -373,7 +373,7 @@ A escrita do papel é feita no servidor, por cadastro ou gestão administrativa,
 
 - `src/db/schema.ts` descreve as tabelas do better-auth (`users`, `sessions`,
   `accounts`, `verifications`) e as tabelas de domínio (`project_favorites`,
-  `project_progress_tasks`, `project_progress_revisions` e `projects`). Os nomes físicos
+  `project_progress_tasks`, `project_progress_revisions`, `projects` e `project_images`). Os nomes físicos
   usam plural e as colunas usam `snake_case`.
 - `users.role` é `text().$type<Role>()`, preenchido **apenas no servidor**; nunca vem do cliente.
 - `users.registration_number`, `course`, `active`, `github_url` e `linkedin_url` armazenam os
@@ -613,18 +613,48 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   ícone usam o ícone do título conhecido. Não há migração.
 - **Documentos anexados:** a opção foi removida do cadastro, da edição, do modelo
   (`ProjectAttachment`) e da página do projeto.
-- **Imagens (envio ainda não funcional):** o campo, as regras e a exibição estão prontos.
-  Limites em `PROJECT_IMAGE_LIMITS` (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou
-  WEBP, até 5 MB, até 8 imagens, lado entre 320 px e 6000 px; `validateProjectImage` é pura e
-  testada. Depois de enviar, a pessoa escolhe a orientação de cada imagem (horizontal ou vertical;
-  `suggestImageOrientation` já sugere pela proporção). `ProjectImageGallery` exibe as horizontais em
-  16:9 e as verticais em moldura de celular 9:16. As imagens ficam em `publicDetails.images`
-  (`{ title, url, orientation }`) e o `PATCH` já valida e grava a lista quando ela é enviada. **Para
-  ativar o upload (backend):** (1) crie o armazenamento e o endpoint que receba o arquivo, repita
-  `validateProjectImage` no servidor e devolva a URL HTTPS pública; (2) implemente
-  `uploadProjectImage` em `presentation/projects/project-image-upload.ts`; (3) troque
-  `PROJECT_IMAGE_UPLOAD_ENABLED` para `true` no mesmo arquivo. Se o domínio das imagens for fixo,
-  configure `images.remotePatterns` e remova `unoptimized` dos componentes `Image`.
+- **Imagens (Cloudflare R2):** limites em `PROJECT_IMAGE_LIMITS`
+  (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou WEBP, até 5 MB, até 8 imagens, lado
+  entre 320 px e 6000 px; `validateProjectImage` é pura e testada. `ProjectImagesEditor` valida no
+  navegador e envia cada arquivo com `uploadProjectImage` (`presentation/projects/project-image-upload.ts`)
+  para `POST /api/projects/images` (`multipart/form-data`, campo `file`; só professor e
+  administrador ativos). No servidor, `UploadProjectImageUseCase`
+  (`application/projects/upload-project-image.ts`) lê o cabeçalho real do arquivo com
+  `readImageHeader` (`image-header.ts`, sem dependência), exige que o conteúdo bata com o tipo
+  declarado, repete `validateProjectImage` com as dimensões reais e grava em
+  `projects/AAAA/MM/<uuid>.<ext>` pela porta `ProjectImageStorage`
+  (`domain/enterprise/repositories/project-image-storage.ts`). A resposta é `{ url }` (201); erros:
+  400 validação, 403 perfil, 413 arquivo grande, 503 sem armazenamento configurado, 502 falha no R2.
+  O adaptador é `R2ProjectImageStorage` (`infrastructure/storage/`, `@aws-sdk/client-s3`, objetos com
+  `Cache-Control` imutável de 1 ano); `makeProjectImageStorage()` é o único ponto que lê `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` e `R2_PUBLIC_URL` (HTTPS). Sem elas o
+  armazenamento fica desligado: as páginas `/projetos/novo` e `/projetos/[id]/editar` passam
+  `imageUploadEnabled={isProjectImageStorageConfigured()}` e o editor mostra "Envio em breve".
+  Depois de enviar, a pessoa escolhe a orientação de cada imagem (`suggestImageOrientation` sugere
+  pela proporção). `ProjectImageGallery` exibe as horizontais em 16:9 e as verticais em moldura de
+  celular 9:16. **Persistência:** cada imagem é uma linha de `project_images` (`db/schema.ts`,
+  migration `20261130_project_images.sql`): `id`, `project_id` (FK para `projects`, `ON DELETE
+  CASCADE`), `url` (única), `title`, `orientation` (`horizontal`|`vertical`), `position` (ordem na
+  galeria, a partir de 0) e `created_at`. A migration cria a tabela, copia as imagens que estavam no
+  jsonb `projects.public_details.images` e remove essa chave do jsonb. O domínio não mudou: o
+  `Project` continua expondo `publicDetails.images` (`{ title, url, orientation }`). Quem faz a
+  ponte é a infraestrutura (`infrastructure/projects/project-image-rows.ts`, com testes):
+  `DbProjectRepository` lê `project_images` e anexa as imagens em `publicDetails`; uma falha nessa
+  leitura não é ocultada, para que uma edição nunca salve a lista vazia por engano.
+  `DbProjectCommandRepository` tira `images` do jsonb antes de gravar o projeto e, no mesmo
+  `db.batch`, apaga as linhas que saíram da lista e faz upsert das demais pela `url` (o upsert só
+  atualiza a linha se ela for do mesmo projeto, então uma URL de outro projeto não é transferida).
+  Sem `images` no registro, as linhas não são tocadas.
+  **Segurança e limpeza:** `CreateProjectUseCase` e `UpdateProjectUseCase` recusam (400) URL de
+  imagem que não seja do bucket (`isOwnUrl`), exceto as que o projeto já tinha. Ao salvar a edição,
+  as imagens do bucket retiradas da lista são apagadas do R2; ao excluir o projeto, todas as dele.
+  Falha ao apagar só vai para o log. Imagem enviada num formulário que nunca foi salvo fica órfã no
+  bucket (limpeza futura por regra de ciclo de vida ou script). As imagens são servidas direto do
+  domínio público do R2 com `unoptimized` no `next/image`: `R2_PUBLIC_URL` só existe em tempo de
+  execução no servidor, e a imagem Docker é construída sem ela, então `images.remotePatterns` não é
+  usado. **Configuração do R2 (uma vez):** crie o bucket, ative o acesso público (subdomínio
+  `r2.dev`, que tem limite de taxa, ou um domínio próprio no Cloudflare) e crie um token de API
+  "Object Read & Write" restrito a esse bucket.
 - **Ícones:** `fi-rr-code`, `fi-rr-server` e `fi-rr-folder-check` não existem no CSS instalado. O
   código novo usa apenas ícones verificados no catálogo `rounded.css`.
 
@@ -1044,7 +1074,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - `app/como-funciona/page.tsx` lê a sessão e entrega o papel a `components/how-it-works/HowItWorksPage.tsx`. Visitante vê só a aba "Sobre o acervo"; aluno, professor e administrador também veem os guias dos perfis que lhes cabem (aluno vê o seu; professor, aluno e professor; administrador, os três).
 - O texto fica em `how-it-works-content.ts`: `ROLE_GUIDES` (permissões, fluxo e limites por perfil), `PERMISSION_MATRIX` (tabela "Quem pode o quê", com `yes`, `partial` e `no`, sempre com texto além do ícone; só o administrador a vê na página) e `ACCESSIBILITY_FEATURES`. Ao mudar uma regra de permissão no código, atualize os três.
 - Fonte de verdade das regras: `application/projects/project-permissions.ts`, não os textos antigos das seções 18 e 19 deste arquivo. Hoje: só professor orientador indica PI (o administrador não indica); desativar e reativar é do orientador principal e do administrador; excluir é só do administrador e só com o projeto desativado; o administrador edita todas as informações de qualquer projeto (dados, equipe, tecnologias, links, imagens e orientadores, inclusive o principal) e gerencia as tarefas de qualquer projeto, mas não indica; aluno vê todas as tarefas do projeto da sua equipe e atualiza o status das do grupo e das atribuídas a ele (não cria nem edita); só o orientador principal cria e edita tarefas (apenas as que criou); satélites só acompanham.
-- O upload de imagens está desligado (`PROJECT_IMAGE_UPLOAD_ENABLED`), por isso a tela não promete envio de imagens.
+- O envio de imagens depende do R2 configurado (veja a seção 20); sem ele o formulário mostra "Envio em breve".
 
 ## Segurança (branch `chore/seguranca-login-microsoft`)
 
@@ -1059,7 +1089,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - **Onde roda:** droplet `143.110.194.162` (Ubuntu), em `/opt/acervo`, com Docker Compose (`deploy/docker-compose.yml`): `app` (imagem `ghcr.io/estagio-dsm20262/pi-repository:sha-<commit>`, saída `standalone` do Next, usuário `node`, sistema de arquivos somente leitura, sem capabilities, porta 3000 só na rede interna) e `caddy` (portas 80/443, HTTPS automático com Let's Encrypt, `deploy/Caddyfile`). O banco continua no Neon (driver HTTP), fora do servidor.
 - **Domínio:** enquanto não houver domínio próprio, usa-se `143-110-194-162.sslip.io` (DNS público que aponta para o IP). Para trocar: crie o registro A, altere `APP_DOMAIN` e `BETTER_AUTH_URL` em `/opt/acervo/.env`, atualize a variável `APP_DOMAIN` do ambiente `production` no GitHub e a URI de redirecionamento da Microsoft (`https://<domínio>/api/auth/callback/microsoft`), e rode o deploy de novo.
 - **Pipeline** (`.github/workflows/pipeline.yml`): em PR roda lint, testes e o build das imagens (sem publicar). Em `main`, publica as imagens `sha-<commit>` (app) e `sha-<commit>-migrate` (migrações) no GHCR e o job `deploy` (ambiente `production`, um deploy por vez) copia os arquivos de `deploy/` por SSH e executa `deploy.sh`, que baixa as imagens, roda `npm run db:migrate` (se falhar, o deploy para e a versão atual continua no ar), sobe os contêineres esperando o healthcheck e faz um teste em `https://<domínio>/login`.
-- **Segredos:** nenhum segredo fica no repositório (que é público), nas imagens ou nos logs. As variáveis da aplicação ficam só em `/opt/acervo/.env` no servidor (dono `deploy`, modo 600). O build usa um `DATABASE_URL` fictício. No GitHub ficam apenas `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (chave exclusiva de deploy) e `DEPLOY_KNOWN_HOSTS` (chave do host fixada), além da variável `APP_DOMAIN`. O servidor baixa as imagens com o `GITHUB_TOKEN` temporário do job (enviado por stdin e removido com `docker logout` ao final).
+- **Segredos:** nenhum segredo fica no repositório (que é público), nas imagens ou nos logs. As variáveis da aplicação ficam só em `/opt/acervo/.env` no servidor (dono `deploy`, modo 600), inclusive as do Cloudflare R2 (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`); depois de alterá-las, reinicie o contêiner `app`. O build usa um `DATABASE_URL` fictício. No GitHub ficam apenas `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (chave exclusiva de deploy) e `DEPLOY_KNOWN_HOSTS` (chave do host fixada), além da variável `APP_DOMAIN`. O servidor baixa as imagens com o `GITHUB_TOKEN` temporário do job (enviado por stdin e removido com `docker logout` ao final).
 - **Servidor:** SSH só por chave (senha desativada), `ufw` liberando 22/80/443, `fail2ban`, atualizações automáticas de segurança e swap de 2 GB. O usuário `deploy` (grupo `docker`) é o único usado pela pipeline.
 - **Rollback:** `ssh deploy@<host> /opt/acervo/deploy.sh <tag-anterior>` (a tag anterior fica em `/opt/acervo/.previous_tag`), ou reexecute o workflow em um commit anterior. As migrações SQL são idempotentes e não são desfeitas no rollback.
 - **Logs:** `cd /opt/acervo && docker compose logs -f app` (rotação de 10 MB × 5 arquivos).
