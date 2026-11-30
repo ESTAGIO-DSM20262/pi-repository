@@ -5,6 +5,7 @@ import { ProjectFormPage } from '@/components/projects/ProjectFormPage'
 import { toDomainUser } from '@/infrastructure/auth/better-auth-user-mapper'
 import { listCourses } from '@/infrastructure/courses/course-queries'
 import { listActiveProjectPeople } from '@/infrastructure/projects/list-active-project-people'
+import { isProjectImageStorageConfigured } from '@/infrastructure/storage/make-project-image-storage'
 import { auth } from '@/libs/auth'
 import { ROLE_DASHBOARD_PATH } from '@/presentation/auth/role-path'
 
@@ -33,6 +34,7 @@ export default async function NewProjectPage() {
       students={students}
       professors={professors}
       courses={buildCourseSelectOptions(courses)}
+      imageUploadEnabled={isProjectImageStorageConfigured()}
       backHref={ROLE_DASHBOARD_PATH[user.role]}
     />
   )
