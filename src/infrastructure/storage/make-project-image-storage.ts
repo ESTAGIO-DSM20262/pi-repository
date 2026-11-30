@@ -31,13 +31,16 @@ function readR2Config(): R2Config | null {
   return config
 }
 
-let cached: ProjectImageStorage | null = null
+let cached: { signature: string; storage: ProjectImageStorage } | null = null
 
 export function makeProjectImageStorage(): ProjectImageStorage {
-  if (cached) return cached
   const config = readR2Config()
-  cached = config ? new R2ProjectImageStorage(config) : unconfiguredStorage
-  return cached
+  if (!config) return unconfiguredStorage
+  const signature = JSON.stringify(config)
+  if (cached?.signature !== signature) {
+    cached = { signature, storage: new R2ProjectImageStorage(config) }
+  }
+  return cached.storage
 }
 
 export function isProjectImageStorageConfigured() {
