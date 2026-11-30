@@ -18,6 +18,7 @@ interface ProjectArtifactsSectionProps {
   onRemoveLink: (key: string) => void
   images: DraftProjectImage[]
   onImagesChange: (images: DraftProjectImage[]) => void
+  imageUploadEnabled: boolean
 }
 
 export function ProjectArtifactsSection({
@@ -27,6 +28,7 @@ export function ProjectArtifactsSection({
   onRemoveLink,
   images,
   onImagesChange,
+  imageUploadEnabled,
 }: ProjectArtifactsSectionProps) {
   return (
     <FormSection
@@ -42,7 +44,11 @@ export function ProjectArtifactsSection({
           onUpdate={onUpdateLink}
           onRemove={onRemoveLink}
         />
-        <ProjectImagesEditor images={images} onChange={onImagesChange} />
+        <ProjectImagesEditor
+          images={images}
+          onChange={onImagesChange}
+          uploadEnabled={imageUploadEnabled}
+        />
       </div>
     </FormSection>
   )

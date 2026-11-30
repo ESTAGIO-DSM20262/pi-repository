@@ -11,10 +11,7 @@ import {
   suggestImageOrientation,
   validateProjectImage,
 } from '@/domain/enterprise/entities/project-images'
-import {
-  PROJECT_IMAGE_UPLOAD_ENABLED,
-  uploadProjectImage,
-} from '@/presentation/projects/project-image-upload'
+import { uploadProjectImage } from '@/presentation/projects/project-image-upload'
 
 export interface DraftProjectImage extends ProjectImage {
   key: string
@@ -23,6 +20,7 @@ export interface DraftProjectImage extends ProjectImage {
 interface ProjectImagesEditorProps {
   images: DraftProjectImage[]
   onChange: (images: DraftProjectImage[]) => void
+  uploadEnabled: boolean
 }
 
 function readDimensions(file: File): Promise<{ width: number; height: number }> {
@@ -45,7 +43,7 @@ function megabytes(bytes: number) {
   return `${Math.round(bytes / (1024 * 1024))} MB`
 }
 
-export function ProjectImagesEditor({ images, onChange }: ProjectImagesEditorProps) {
+export function ProjectImagesEditor({ images, onChange, uploadEnabled }: ProjectImagesEditorProps) {
   const inputId = useId()
   const [error, setError] = useState('')
   const [isUploading, setIsUploading] = useState(false)
@@ -100,7 +98,7 @@ export function ProjectImagesEditor({ images, onChange }: ProjectImagesEditorPro
       <label
         htmlFor={inputId}
         className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-surface-secondary/60 px-4 py-8 text-center transition ${
-          PROJECT_IMAGE_UPLOAD_ENABLED && !isUploading
+          uploadEnabled && !isUploading
             ? 'cursor-pointer hover:border-primary/40 hover:bg-primary-light/30'
             : 'cursor-not-allowed opacity-70'
         }`}
@@ -115,7 +113,7 @@ export function ProjectImagesEditor({ images, onChange }: ProjectImagesEditorPro
           PNG, JPG ou WEBP · até {megabytes(limits.maxBytes)} cada · até {limits.maxFiles} imagens ·
           lado mínimo de {limits.minSidePx}px
         </span>
-        {!PROJECT_IMAGE_UPLOAD_ENABLED && (
+        {!uploadEnabled && (
           <span className="mt-1 rounded-full bg-slate-200 px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-slate-700">
             Envio em breve
           </span>
@@ -125,7 +123,7 @@ export function ProjectImagesEditor({ images, onChange }: ProjectImagesEditorPro
           type="file"
           accept={PROJECT_IMAGE_ACCEPT}
           multiple
-          disabled={!PROJECT_IMAGE_UPLOAD_ENABLED || isUploading}
+          disabled={!uploadEnabled || isUploading}
           onChange={handleFiles}
           className="sr-only"
         />

@@ -66,6 +66,7 @@ interface ProjectFormPageProps {
   backHref: string
   projectId?: string
   initialValues?: ProjectFormInitialValues
+  imageUploadEnabled: boolean
 }
 
 interface DraftTask {
@@ -122,6 +123,7 @@ export function ProjectFormPage({
   backHref,
   projectId,
   initialValues,
+  imageUploadEnabled,
 }: ProjectFormPageProps) {
   const router = useRouter()
   const isEdit = mode === 'edit'
@@ -879,6 +881,7 @@ export function ProjectFormPage({
             onRemoveLink={removeLink}
             images={images}
             onImagesChange={setImages}
+            imageUploadEnabled={imageUploadEnabled}
           />
 
           {errors.root?.server?.message && (
