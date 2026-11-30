@@ -373,7 +373,7 @@ A escrita do papel é feita no servidor, por cadastro ou gestão administrativa,
 
 - `src/db/schema.ts` descreve as tabelas do better-auth (`users`, `sessions`,
   `accounts`, `verifications`) e as tabelas de domínio (`project_favorites`,
-  `project_progress_tasks`, `project_progress_revisions` e `projects`). Os nomes físicos
+  `project_progress_tasks`, `project_progress_revisions`, `projects` e `project_images`). Os nomes físicos
   usam plural e as colunas usam `snake_case`.
 - `users.role` é `text().$type<Role>()`, preenchido **apenas no servidor**; nunca vem do cliente.
 - `users.registration_number`, `course`, `active`, `github_url` e `linkedin_url` armazenam os
@@ -632,7 +632,19 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   `imageUploadEnabled={isProjectImageStorageConfigured()}` e o editor mostra "Envio em breve".
   Depois de enviar, a pessoa escolhe a orientação de cada imagem (`suggestImageOrientation` sugere
   pela proporção). `ProjectImageGallery` exibe as horizontais em 16:9 e as verticais em moldura de
-  celular 9:16. As imagens ficam em `publicDetails.images` (`{ title, url, orientation }`).
+  celular 9:16. **Persistência:** cada imagem é uma linha de `project_images` (`db/schema.ts`,
+  migration `20261130_project_images.sql`): `id`, `project_id` (FK para `projects`, `ON DELETE
+  CASCADE`), `url` (única), `title`, `orientation` (`horizontal`|`vertical`), `position` (ordem na
+  galeria, a partir de 0) e `created_at`. A migration cria a tabela, copia as imagens que estavam no
+  jsonb `projects.public_details.images` e remove essa chave do jsonb. O domínio não mudou: o
+  `Project` continua expondo `publicDetails.images` (`{ title, url, orientation }`). Quem faz a
+  ponte é a infraestrutura (`infrastructure/projects/project-image-rows.ts`, com testes):
+  `DbProjectRepository` lê `project_images` e anexa as imagens em `publicDetails`; uma falha nessa
+  leitura não é ocultada, para que uma edição nunca salve a lista vazia por engano.
+  `DbProjectCommandRepository` tira `images` do jsonb antes de gravar o projeto e, no mesmo
+  `db.batch`, apaga as linhas que saíram da lista e faz upsert das demais pela `url` (o upsert só
+  atualiza a linha se ela for do mesmo projeto, então uma URL de outro projeto não é transferida).
+  Sem `images` no registro, as linhas não são tocadas.
   **Segurança e limpeza:** `CreateProjectUseCase` e `UpdateProjectUseCase` recusam (400) URL de
   imagem que não seja do bucket (`isOwnUrl`), exceto as que o projeto já tinha. Ao salvar a edição,
   as imagens do bucket retiradas da lista são apagadas do R2; ao excluir o projeto, todas as dele.
