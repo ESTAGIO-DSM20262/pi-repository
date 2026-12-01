@@ -7,10 +7,36 @@ x-logging: &logging
     max-file: '5'
 
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    shm_size: 256mb
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
   app:
     image: ${IMAGE:-ghcr.io/estagio-dsm20262/pi-repository}:${TAG:?TAG is required}
     env_file: .env
+    environment:
+      IMAGE_STORAGE_DIR: /app/uploads
+      IMAGE_PUBLIC_URL: https://${APP_DOMAIN:?APP_DOMAIN is required}/uploads
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     expose:
       - '3000'
     read_only: true
@@ -18,6 +44,7 @@ services:
       - /tmp
     volumes:
       - next-cache:/app/.next/cache
+      - uploads:/app/uploads
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -29,6 +56,9 @@ services:
     env_file: .env
     profiles:
       - migrate
+    depends_on:
+      db:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -47,6 +77,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
+      - uploads:/srv/uploads:ro
       - caddy-config:/config
     depends_on:
       app:
@@ -54,6 +85,8 @@ services:
     logging: *logging
 
 volumes:
+  pg-data:
+  uploads:
   next-cache:
   caddy-data:
   caddy-config:
