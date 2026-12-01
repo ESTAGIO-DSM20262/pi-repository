@@ -1,19 +1,19 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { db } from '@/db'
+import { type DbTransaction, db } from '@/db'
 import { projects, projectVerifications } from '@/db/schema'
 import type { ProjectVerificationRecord } from '@/domain/enterprise/entities/project-verification'
 import type { ProjectVerificationRepository } from '@/domain/enterprise/repositories/project-verification-repository'
 
-function lockProject(projectId: string) {
-  return db
+function lockProject(tx: DbTransaction, projectId: string) {
+  return tx
     .select({ id: projects.id })
     .from(projects)
     .where(eq(projects.id, projectId))
     .for('update')
 }
 
-function recomputeVerified(projectId: string) {
-  return db
+function recomputeVerified(tx: DbTransaction, projectId: string) {
+  return tx
     .update(projects)
     .set({
       verified: sql`${projects.status} = 'publicado' AND NOT EXISTS (
@@ -63,9 +63,9 @@ export class DbProjectVerificationRepository implements ProjectVerificationRepos
       criteria: record.criteria,
       verifiedAt: new Date(record.verifiedAt),
     }
-    await db.batch([
-      lockProject(projectId),
-      db
+    await db.transaction(async (tx) => {
+      await lockProject(tx, projectId)
+      await tx
         .insert(projectVerifications)
         .values({ id: crypto.randomUUID(), ...values })
         .onConflictDoUpdate({
@@ -77,24 +77,24 @@ export class DbProjectVerificationRepository implements ProjectVerificationRepos
             criteria: values.criteria,
             verifiedAt: values.verifiedAt,
           },
-        }),
-      recomputeVerified(projectId),
-    ])
+        })
+      await recomputeVerified(tx, projectId)
+    })
   }
 
   async removeByUser(projectId: string, verifierUserId: string) {
-    await db.batch([
-      lockProject(projectId),
-      db
+    await db.transaction(async (tx) => {
+      await lockProject(tx, projectId)
+      await tx
         .delete(projectVerifications)
         .where(
           and(
             eq(projectVerifications.projectId, projectId),
             eq(projectVerifications.verifierUserId, verifierUserId),
           ),
-        ),
-      recomputeVerified(projectId),
-    ])
+        )
+      await recomputeVerified(tx, projectId)
+    })
   }
 
   async removeByEmails(projectId: string, emails: string[]) {
@@ -115,6 +115,9 @@ export class DbProjectVerificationRepository implements ProjectVerificationRepos
   }
 
   async refreshVerified(projectId: string) {
-    await db.batch([lockProject(projectId), recomputeVerified(projectId)])
+    await db.transaction(async (tx) => {
+      await lockProject(tx, projectId)
+      await recomputeVerified(tx, projectId)
+    })
   }
 }

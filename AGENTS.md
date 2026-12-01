@@ -62,7 +62,7 @@ Clean Architecture** (feature de autenticação), *o que* foi feito e *como*.
 ## 1. Contexto
 
 O projeto é um app Next.js (App Router) com autenticação via **better-auth**,
-persistência em **PostgreSQL/Neon** com **Drizzle ORM** e UI em Tailwind.
+persistência em **PostgreSQL** (auto-hospedado no servidor, driver `node-postgres`) com **Drizzle ORM** e UI em Tailwind.
 Originalmente a lógica de autenticação vivia misturada entre `src/features`,
 `src/libs` e componentes. A refatoração separou o domínio das preocupações de
 framework.
@@ -152,7 +152,7 @@ src/
 │  ├─ styles.ts                    # classes utilitárias de UI
 │  └─ useResetOnLeave.ts           # hook de reset
 ├─ db/
-│  ├─ index.ts                     # conexão Drizzle (Neon)
+│  ├─ index.ts                     # conexão Drizzle (node-postgres, Pool)
 │  ├─ schema.ts                    # tabelas better-auth
 │  └─ seed.ts                      # contas de desenvolvimento
 └─ app/                            # rotas (App Router)
@@ -505,7 +505,7 @@ documente aqui.
   internas. Com `href` navega para o destino; sem `href` volta no histórico (ou para `/`). O link
   "Voltar para o login" dentro dos cartões de autenticação é um link de texto e não faz parte do
   padrão.
-- **Migrações de restrições:** `src/db/migrations/20261022_project_constraints.sql` garante que os índices e checks do schema existam também em bancos Neon que receberam migrações manuais parciais. O script usa `IF NOT EXISTS`/consultas a `pg_constraint` para poder ser repetido sem recriar restrições já corretas. Os índices de usuários também estão em `20261014_admin_user_registration.sql`; os checks de progresso, em `20261014_project_progress.sql`; e os checks de semestre/status, em `20261021_projects.sql`. Os arquivos desta pasta são aplicados em ordem cronológica por `npm run db:migrate`, que registra cada um em `sql_migrations`; não há etapa manual no Neon.
+- **Migrações de restrições:** `src/db/migrations/20261022_project_constraints.sql` garante que os índices e checks do schema existam também em bancos que receberam migrações manuais parciais. O script usa `IF NOT EXISTS`/consultas a `pg_constraint` para poder ser repetido sem recriar restrições já corretas. Os índices de usuários também estão em `20261014_admin_user_registration.sql`; os checks de progresso, em `20261014_project_progress.sql`; e os checks de semestre/status, em `20261021_projects.sql`. Os arquivos desta pasta são aplicados em ordem cronológica por `npm run db:migrate`, que registra cada um em `sql_migrations`; não há etapa manual no Neon.
 
 ## 18. Orientadores, desativação e exclusão
 
@@ -563,7 +563,7 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   `VerifyProjectUseCase`; o orientador pode atualizar a própria indicação. Projeto desativado devolve
   404 para professores e 409 para o administrador (é preciso reativá-lo antes).
 - **Gravação atômica:** `DbProjectVerificationRepository.save` trava a linha do projeto
-  (`SELECT … FOR UPDATE`), grava a indicação e recalcula `projects.verified` em SQL no mesmo lote
+  (`SELECT … FOR UPDATE`), grava a indicação e recalcula `projects.verified` em SQL na mesma transação
   (todos os e-mails de `advisor_email` e `co_advisors` precisam ter uma indicação de professor). Assim,
   dois orientadores indicando ao mesmo tempo não deixam o selo desatualizado. Ao editar o projeto,
   `UpdateProjectUseCase` chama `refreshVerified` depois de limpar as indicações, que repete o mesmo
@@ -613,8 +613,8 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   ícone usam o ícone do título conhecido. Não há migração.
 - **Documentos anexados:** a opção foi removida do cadastro, da edição, do modelo
   (`ProjectAttachment`) e da página do projeto.
-- **Imagens (Cloudflare R2):** limites em `PROJECT_IMAGE_LIMITS`
-  (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou WEBP, até 5 MB, até 8 imagens, lado
+- **Imagens (disco local do servidor):** limites em `PROJECT_IMAGE_LIMITS`
+  (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou WEBP, até 5 MB, até 3 imagens, lado
   entre 320 px e 6000 px; `validateProjectImage` é pura e testada. `ProjectImagesEditor` valida no
   navegador e envia cada arquivo com `uploadProjectImage` (`presentation/projects/project-image-upload.ts`)
   para `POST /api/projects/images` (`multipart/form-data`, campo `file`; só professor e
@@ -624,10 +624,13 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   declarado, repete `validateProjectImage` com as dimensões reais e grava em
   `projects/AAAA/MM/<uuid>.<ext>` pela porta `ProjectImageStorage`
   (`domain/enterprise/repositories/project-image-storage.ts`). A resposta é `{ url }` (201); erros:
-  400 validação, 403 perfil, 413 arquivo grande, 503 sem armazenamento configurado, 502 falha no R2.
-  O adaptador é `R2ProjectImageStorage` (`infrastructure/storage/`, `@aws-sdk/client-s3`, objetos com
-  `Cache-Control` imutável de 1 ano); `makeProjectImageStorage()` é o único ponto que lê `R2_ACCOUNT_ID`,
-  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` e `R2_PUBLIC_URL` (HTTPS). Sem elas o
+  400 validação, 403 perfil, 413 arquivo grande, 503 sem armazenamento configurado, 502 falha ao gravar.
+  O adaptador é `LocalProjectImageStorage` (`infrastructure/storage/`): grava em
+  `<IMAGE_STORAGE_DIR>/<chave>` (arquivo temporário e `rename`, recusa chaves com `..`) e devolve
+  `<IMAGE_PUBLIC_URL>/<chave>`; `makeProjectImageStorage()` é o único ponto que lê `IMAGE_STORAGE_DIR`
+  e `IMAGE_PUBLIC_URL` (HTTPS). Em produção o `docker-compose.yml` define as duas (`/app/uploads` e
+  `https://<domínio>/uploads`) e o volume `uploads` é montado no `app` (escrita) e no `caddy`
+  (somente leitura), que serve `/uploads/*` com `Cache-Control` imutável de 1 ano. Sem elas o
   armazenamento fica desligado: as páginas `/projetos/novo` e `/projetos/[id]/editar` passam
   `imageUploadEnabled={isProjectImageStorageConfigured()}` e o editor mostra "Envio em breve".
   Depois de enviar, a pessoa escolhe a orientação de cada imagem (`suggestImageOrientation` sugere
@@ -641,20 +644,18 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   ponte é a infraestrutura (`infrastructure/projects/project-image-rows.ts`, com testes):
   `DbProjectRepository` lê `project_images` e anexa as imagens em `publicDetails`; uma falha nessa
   leitura não é ocultada, para que uma edição nunca salve a lista vazia por engano.
-  `DbProjectCommandRepository` tira `images` do jsonb antes de gravar o projeto e, no mesmo
-  `db.batch`, apaga as linhas que saíram da lista e faz upsert das demais pela `url` (o upsert só
+  `DbProjectCommandRepository` tira `images` do jsonb antes de gravar o projeto e, na mesma
+  transação (`db.transaction`), apaga as linhas que saíram da lista e faz upsert das demais pela `url` (o upsert só
   atualiza a linha se ela for do mesmo projeto, então uma URL de outro projeto não é transferida).
   Sem `images` no registro, as linhas não são tocadas.
   **Segurança e limpeza:** `CreateProjectUseCase` e `UpdateProjectUseCase` recusam (400) URL de
-  imagem que não seja do bucket (`isOwnUrl`), exceto as que o projeto já tinha. Ao salvar a edição,
-  as imagens do bucket retiradas da lista são apagadas do R2; ao excluir o projeto, todas as dele.
+  imagem que não seja do armazenamento (`isOwnUrl`), exceto as que o projeto já tinha. Ao salvar a edição,
+  as imagens do armazenamento retiradas da lista são apagadas do disco; ao excluir o projeto, todas as dele.
   Falha ao apagar só vai para o log. Imagem enviada num formulário que nunca foi salvo fica órfã no
-  bucket (limpeza futura por regra de ciclo de vida ou script). As imagens são servidas direto do
-  domínio público do R2 com `unoptimized` no `next/image`: `R2_PUBLIC_URL` só existe em tempo de
-  execução no servidor, e a imagem Docker é construída sem ela, então `images.remotePatterns` não é
-  usado. **Configuração do R2 (uma vez):** crie o bucket, ative o acesso público (subdomínio
-  `r2.dev`, que tem limite de taxa, ou um domínio próprio no Cloudflare) e crie um token de API
-  "Object Read & Write" restrito a esse bucket.
+  disco (limpeza futura por script). As imagens usam `unoptimized` no `next/image`:
+  `IMAGE_PUBLIC_URL` só existe em tempo de execução, então `images.remotePatterns` não é usado.
+  Até 01/12/2026 as imagens ficavam no Cloudflare R2; na mudança para o servidor próprio só o banco
+  foi migrado e `project_images` foi esvaziada.
 - **Ícones:** `fi-rr-code`, `fi-rr-server` e `fi-rr-folder-check` não existem no CSS instalado. O
   código novo usa apenas ícones verificados no catálogo `rounded.css`.
 
@@ -822,7 +823,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 
 - A tabela `courses` (`id`, `name`, `abbreviation`, `active`) define os cursos que podem ser
   escolhidos. `users.course` continua guardando o **nome** do curso (sem chave estrangeira), então
-  renomear um curso atualiza os usuários vinculados na mesma `db.batch`.
+  renomear um curso atualiza os usuários vinculados na mesma transação.
 - Migração: `src/db/migrations/20261102_courses.sql` (idempotente, aplicada por `npm run db:migrate`).
   Ela cria a tabela, semeia **Desenvolvimento de Software Multiplataforma (DSM)**, padroniza
   variantes antigas como `D.S.M.` e transforma qualquer outro valor existente em `users.course` em
@@ -959,7 +960,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - **O que é criado:** uma tarefa independente por projeto, para o grupo todo (sem aluno
   específico), pendente, com a próxima versão principal do projeto (`vN.0`) e a revisão "Tarefa
   criada em lote para vários projetos". Depois de criada, cada cópia é editada separadamente. Limite
-  de 100 projetos por envio. As tarefas e revisões são gravadas em um único `db.batch`
+  de 100 projetos por envio. As tarefas e revisões são gravadas em uma única transação
   (`DbProjectTaskRepository`), então o lote é atômico.
 - **API:** `POST /api/projects/bulk-tasks` com `{ projectIds, title, description, dueDate? }` devolve
   `{ summary, created, skipped }`. A validação de título (3 a 160), descrição (5 a 5.000) e data
@@ -1074,7 +1075,7 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - `app/como-funciona/page.tsx` lê a sessão e entrega o papel a `components/how-it-works/HowItWorksPage.tsx`. Visitante vê só a aba "Sobre o acervo"; aluno, professor e administrador também veem os guias dos perfis que lhes cabem (aluno vê o seu; professor, aluno e professor; administrador, os três).
 - O texto fica em `how-it-works-content.ts`: `ROLE_GUIDES` (permissões, fluxo e limites por perfil), `PERMISSION_MATRIX` (tabela "Quem pode o quê", com `yes`, `partial` e `no`, sempre com texto além do ícone; só o administrador a vê na página) e `ACCESSIBILITY_FEATURES`. Ao mudar uma regra de permissão no código, atualize os três.
 - Fonte de verdade das regras: `application/projects/project-permissions.ts`, não os textos antigos das seções 18 e 19 deste arquivo. Hoje: só professor orientador indica PI (o administrador não indica); desativar e reativar é do orientador principal e do administrador; excluir é só do administrador e só com o projeto desativado; o administrador edita todas as informações de qualquer projeto (dados, equipe, tecnologias, links, imagens e orientadores, inclusive o principal) e gerencia as tarefas de qualquer projeto, mas não indica; aluno vê todas as tarefas do projeto da sua equipe e atualiza o status das do grupo e das atribuídas a ele (não cria nem edita); só o orientador principal cria e edita tarefas (apenas as que criou); satélites só acompanham.
-- O envio de imagens depende do R2 configurado (veja a seção 20); sem ele o formulário mostra "Envio em breve".
+- O envio de imagens depende do armazenamento configurado (veja a seção 20); sem ele o formulário mostra "Envio em breve".
 
 ## Segurança (branch `chore/seguranca-login-microsoft`)
 
@@ -1086,10 +1087,12 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 
 ## Deploy (DigitalOcean + Docker + GitHub Actions)
 
-- **Onde roda:** droplet `143.110.194.162` (Ubuntu), em `/opt/acervo`, com Docker Compose (`deploy/docker-compose.yml`): `app` (imagem `ghcr.io/estagio-dsm20262/pi-repository:sha-<commit>`, saída `standalone` do Next, usuário `node`, sistema de arquivos somente leitura, sem capabilities, porta 3000 só na rede interna) e `caddy` (portas 80/443, HTTPS automático com Let's Encrypt, `deploy/Caddyfile`). O banco continua no Neon (driver HTTP), fora do servidor.
-- **Domínio:** enquanto não houver domínio próprio, usa-se `143-110-194-162.sslip.io` (DNS público que aponta para o IP). Para trocar: crie o registro A, altere `APP_DOMAIN` e `BETTER_AUTH_URL` em `/opt/acervo/.env`, atualize a variável `APP_DOMAIN` do ambiente `production` no GitHub e a URI de redirecionamento da Microsoft (`https://<domínio>/api/auth/callback/microsoft`), e rode o deploy de novo.
-- **Pipeline** (`.github/workflows/pipeline.yml`): em PR roda lint, testes e o build das imagens (sem publicar). Em `main`, publica as imagens `sha-<commit>` (app) e `sha-<commit>-migrate` (migrações) no GHCR e o job `deploy` (ambiente `production`, um deploy por vez) copia os arquivos de `deploy/` por SSH e executa `deploy.sh`, que baixa as imagens, roda `npm run db:migrate` (se falhar, o deploy para e a versão atual continua no ar), sobe os contêineres esperando o healthcheck e faz um teste em `https://<domínio>/login`.
-- **Segredos:** nenhum segredo fica no repositório (que é público), nas imagens ou nos logs. As variáveis da aplicação ficam em `/opt/acervo/.env` no servidor (dono `deploy`, modo 600). O build usa um `DATABASE_URL` fictício. No GitHub (ambiente `production`) ficam `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (chave exclusiva de deploy) e `DEPLOY_KNOWN_HOSTS` (chave do host fixada), a variável `APP_DOMAIN` e as configurações do Cloudflare R2: os segredos `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY` e as variáveis `R2_BUCKET` e `R2_PUBLIC_URL`. A cada deploy, o passo "Sync app settings" envia essas cinco por stdin do SSH (nunca como argumento) para `deploy/sync-env.sh`, que só aceita essas chaves, recusa valores com caracteres fora de `[A-Za-z0-9._:/-]`, substitui ou acrescenta cada linha no `.env` sem mexer nas demais, mantém o modo 600 e troca o arquivo de forma atômica. Valor vazio (segredo não cadastrado) mantém o que já está no servidor. Como cada deploy usa uma imagem nova, o contêiner `app` é recriado e lê os valores atualizados. As demais variáveis (`DATABASE_URL`, `BETTER_AUTH_*`, `MICROSOFT_*`, `RESEND_API_KEY`, `EMAIL_FROM`) continuam só no servidor. O servidor baixa as imagens com o `GITHUB_TOKEN` temporário do job (enviado por stdin e removido com `docker logout` ao final).
-- **Servidor:** SSH só por chave (senha desativada), `ufw` liberando 22/80/443, `fail2ban`, atualizações automáticas de segurança e swap de 2 GB. O usuário `deploy` (grupo `docker`) é o único usado pela pipeline.
+- **Onde roda:** droplet `64.225.123.114` (Ubuntu 24.04, 25 GB de disco), em `/opt/acervo`, com Docker Compose (`deploy/docker-compose.yml`): `db` (`postgres:17-alpine`, volume `pg-data`, sem porta publicada), `app` (imagem `ghcr.io/estagio-dsm20262/pi-repository:sha-<commit>`, saída `standalone` do Next, usuário `node`, sistema de arquivos somente leitura, sem capabilities, porta 3000 só na rede interna, volume `uploads` em `/app/uploads`) e `caddy` (portas 80/443, HTTPS automático com Let's Encrypt, `deploy/Caddyfile`; serve `/uploads/*` direto do volume e repassa o resto ao `app`). Tudo roda no mesmo servidor: banco, aplicação e imagens. Até 01/12/2026 o app rodava em `143.110.194.162`, com banco no Neon e imagens no Cloudflare R2; esse servidor continua no ar em paralelo, sem receber deploys, e o que for gravado nele depois da cópia final (01/12/2026) não está no servidor novo.
+- **Banco:** o código usa `drizzle-orm/node-postgres` com um `Pool` (`src/db/index.ts`); operações atômicas usam `db.transaction` (o `db.batch` era exclusivo do driver HTTP do Neon). `DATABASE_URL` no servidor aponta para `postgresql://<usuário>:<senha>@db:5432/<banco>`, com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` no mesmo `.env`. Em desenvolvimento qualquer Postgres serve (local ou Neon com `sslmode=require`).
+- **Domínio:** enquanto não houver domínio próprio, usa-se `64-225-123-114.sslip.io` (DNS público que aponta para o IP). Para trocar: crie o registro A, altere `APP_DOMAIN` e `BETTER_AUTH_URL` em `/opt/acervo/.env`, atualize a variável `APP_DOMAIN` do ambiente `production` no GitHub e a URI de redirecionamento da Microsoft (`https://<domínio>/api/auth/callback/microsoft`), e rode o deploy de novo. As URLs das imagens já gravadas em `project_images` contêm o domínio: ao trocá-lo, atualize-as com `UPDATE project_images SET url = replace(url, 'https://<antigo>/', 'https://<novo>/')`.
+- **Pipeline** (`.github/workflows/pipeline.yml`): em PR roda lint, testes e o build das imagens (sem publicar). Em `main`, publica as imagens `sha-<commit>` (app) e `sha-<commit>-migrate` (migrações) no GHCR e o job `deploy` (ambiente `production`, um deploy por vez) copia os arquivos de `deploy/` por SSH e executa `deploy.sh`, que baixa as imagens, sobe o `db`, roda `npm run db:migrate` (se falhar, o deploy para e a versão atual continua no ar), sobe os contêineres esperando o healthcheck e faz um teste em `https://<domínio>/login`.
+- **Segredos:** nenhum segredo fica no repositório (que é público), nas imagens ou nos logs. As variáveis da aplicação ficam em `/opt/acervo/.env` no servidor (dono `deploy`, modo 600): `APP_DOMAIN`, `DATABASE_URL`, `POSTGRES_*`, `BETTER_AUTH_*`, `MICROSOFT_*`, `RESEND_API_KEY` e `EMAIL_FROM`. O build usa um `DATABASE_URL` fictício. No GitHub, como segredos e variáveis do repositório (não do ambiente `production`, que só controla a fila de deploy), ficam `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (chave exclusiva de deploy) e `DEPLOY_KNOWN_HOSTS` (chave do host fixada) e a variável `APP_DOMAIN`. Os segredos `R2_*` e as variáveis `R2_BUCKET`/`R2_PUBLIC_URL` não são mais usados e podem ser apagados quando o servidor antigo for desligado. O servidor baixa as imagens com o `GITHUB_TOKEN` temporário do job (enviado por stdin e removido com `docker logout` ao final).
+- **Servidor:** `ufw` liberando 22/80/443, `fail2ban`, atualizações automáticas de segurança e swap de 2 GB. O login do `root` por senha continua ativo por decisão da equipe; o usuário `deploy` (grupo `docker`, só chave) é o único usado pela pipeline.
+- **Backup:** `deploy/backup.sh` (copiado a cada deploy) roda todo dia às 03:00 UTC (00:00 em Brasília) pelo crontab do `deploy` (`0 3 * * * /opt/acervo/backup.sh >> /opt/acervo/backups/backup.log 2>&1`). Gera `/opt/acervo/backups/db-AAAAMMDD-HHMM.dump` (`pg_dump -Fc`) e `uploads-AAAAMMDD-HHMM.tar.gz` (volume `acervo_uploads`), apaga os de mais de 14 dias (`KEEP_DAYS`) e registra o uso do disco em `/opt/acervo/backups/backup.log`. Os backups ficam no próprio servidor; copie-os para fora periodicamente. Restaurar o banco: `docker compose stop app && docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < backups/db-<data>.dump && docker compose start app`. Restaurar as imagens: `docker run --rm -i -v acervo_uploads:/data alpine:3 tar -xzf - -C /data < backups/uploads-<data>.tar.gz`.
 - **Rollback:** `ssh deploy@<host> /opt/acervo/deploy.sh <tag-anterior>` (a tag anterior fica em `/opt/acervo/.previous_tag`), ou reexecute o workflow em um commit anterior. As migrações SQL são idempotentes e não são desfeitas no rollback.
 - **Logs:** `cd /opt/acervo && docker compose logs -f app` (rotação de 10 MB × 5 arquivos).

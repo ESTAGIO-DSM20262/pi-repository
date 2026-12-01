@@ -21,19 +21,28 @@ set +a
 export APP_DOMAIN
 
 echo "==> Pulling images for $TAG"
-docker compose pull app caddy
+docker compose pull db app caddy
 docker compose --profile migrate pull migrate
+
+echo "==> Starting database"
+docker compose up -d --wait --wait-timeout 120 db
 
 echo "==> Running database migrations"
 docker compose --profile migrate run --rm migrate
 
 echo "==> Starting containers"
-docker compose up -d --wait --wait-timeout 180 app caddy
+docker compose up -d --wait --wait-timeout 180 db app caddy
 
 if [[ -f .current_tag ]]; then
   cp .current_tag .previous_tag
 fi
 echo "$TAG" > .current_tag
+
+tmp_env="$(mktemp .env.tag.XXXXXX)"
+grep -v '^TAG=' .env > "$tmp_env" || true
+echo "TAG=$TAG" >> "$tmp_env"
+chmod 600 "$tmp_env"
+mv "$tmp_env" .env
 
 echo "==> Cleaning up old images"
 docker image prune -af --filter "until=168h" >/dev/null || true

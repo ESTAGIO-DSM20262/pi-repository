@@ -1,5 +1,5 @@
 import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
-import { db } from '@/db'
+import { type DbTransaction, db } from '@/db'
 import {
   projectFavorites,
   projectImages,
@@ -16,8 +16,8 @@ import type {
 } from '@/domain/enterprise/repositories/project-repository'
 import { type ProjectImageRow, splitProjectImages, toProjectImageRows } from './project-image-rows'
 
-function upsertImages(rows: ProjectImageRow[]) {
-  return db
+function upsertImages(tx: DbTransaction, rows: ProjectImageRow[]) {
+  return tx
     .insert(projectImages)
     .values(rows)
     .onConflictDoUpdate({
@@ -39,48 +39,47 @@ export class DbProjectCommandRepository implements ProjectRepository {
   ): Promise<void> {
     const { details, images } = splitProjectImages(project.publicDetails)
     const imageRows = toProjectImageRows(project.id, images ?? [])
-    const projectInsert = db.insert(projects).values({ ...project, publicDetails: details })
     if (tasks.length === 0 && imageRows.length === 0) {
-      await projectInsert
+      await db.insert(projects).values({ ...project, publicDetails: details })
       return
     }
 
-    await db.batch([
-      projectInsert,
-      ...(imageRows.length > 0 ? [upsertImages(imageRows)] : []),
-      ...(tasks.length > 0
-        ? [
-            db.insert(projectProgressTasks).values(tasks),
-            db.insert(projectProgressRevisions).values(revisions),
-          ]
-        : []),
-    ])
+    await db.transaction(async (tx) => {
+      await tx.insert(projects).values({ ...project, publicDetails: details })
+      if (imageRows.length > 0) await upsertImages(tx, imageRows)
+      if (tasks.length > 0) {
+        await tx.insert(projectProgressTasks).values(tasks)
+        await tx.insert(projectProgressRevisions).values(revisions)
+      }
+    })
   }
 
   async update(id: string, record: ProjectFullUpdateRecord): Promise<void> {
     const { details, images } = splitProjectImages(record.publicDetails)
-    const projectUpdate = db
-      .update(projects)
-      .set({ ...record, publicDetails: details })
-      .where(eq(projects.id, id))
     if (images === undefined) {
-      await projectUpdate
+      await db
+        .update(projects)
+        .set({ ...record, publicDetails: details })
+        .where(eq(projects.id, id))
       return
     }
 
     const imageRows = toProjectImageRows(id, images)
     const keptUrls = imageRows.map((row) => row.url)
-    await db.batch([
-      projectUpdate,
-      db
+    await db.transaction(async (tx) => {
+      await tx
+        .update(projects)
+        .set({ ...record, publicDetails: details })
+        .where(eq(projects.id, id))
+      await tx
         .delete(projectImages)
         .where(
           keptUrls.length > 0
             ? and(eq(projectImages.projectId, id), notInArray(projectImages.url, keptUrls))
             : eq(projectImages.projectId, id),
-        ),
-      ...(imageRows.length > 0 ? [upsertImages(imageRows)] : []),
-    ])
+        )
+      if (imageRows.length > 0) await upsertImages(tx, imageRows)
+    })
   }
 
   async setActive(id: string, active: boolean, changedAt: Date): Promise<void> {
@@ -91,13 +90,13 @@ export class DbProjectCommandRepository implements ProjectRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await db.batch([
-      db.delete(projectProgressRevisions).where(eq(projectProgressRevisions.projectId, id)),
-      db.delete(projectProgressTasks).where(eq(projectProgressTasks.projectId, id)),
-      db.delete(projectFavorites).where(eq(projectFavorites.projectId, id)),
-      db.delete(projectImages).where(eq(projectImages.projectId, id)),
-      db.delete(projects).where(eq(projects.id, id)),
-    ])
+    await db.transaction(async (tx) => {
+      await tx.delete(projectProgressRevisions).where(eq(projectProgressRevisions.projectId, id))
+      await tx.delete(projectProgressTasks).where(eq(projectProgressTasks.projectId, id))
+      await tx.delete(projectFavorites).where(eq(projectFavorites.projectId, id))
+      await tx.delete(projectImages).where(eq(projectImages.projectId, id))
+      await tx.delete(projects).where(eq(projects.id, id))
+    })
   }
 
   async hasTasksAssignedToMembers(projectId: string, memberEmails: string[]): Promise<boolean> {

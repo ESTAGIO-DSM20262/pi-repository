@@ -3,7 +3,7 @@ import type { ProjectImageOrientation } from './project'
 
 export const PROJECT_IMAGE_LIMITS = {
   maxBytes: 5 * 1024 * 1024,
-  maxFiles: 8,
+  maxFiles: 3,
   minSidePx: 320,
   maxSidePx: 6000,
   maxTitleLength: 80,
