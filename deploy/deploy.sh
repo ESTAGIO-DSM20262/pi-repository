@@ -34,6 +34,17 @@ echo "==> Starting containers"
 docker compose up -d --wait --wait-timeout 180 db app caddy
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile </dev/null
 
+monitoring_password="$(grep -E '^POSTGRES_MONITORING_PASSWORD=' .env | tail -n1 | cut -d= -f2- | tr -d '"')"
+if [[ -n "$monitoring_password" && "$monitoring_password" =~ ^[A-Za-z0-9]+$ ]]; then
+  echo "==> Ensuring monitoring role"
+  docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+SELECT 'CREATE ROLE monitoring LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'monitoring')
+\gexec
+ALTER ROLE monitoring WITH LOGIN PASSWORD '$monitoring_password' CONNECTION LIMIT 3;
+GRANT pg_monitor TO monitoring;
+SQL
+fi
+
 if [[ -f .current_tag ]]; then
   cp .current_tag .previous_tag
 fi
