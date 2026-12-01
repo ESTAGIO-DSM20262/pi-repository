@@ -91,6 +91,7 @@ services:
       - /sys:/sys:ro
       - /:/host/root:ro,rslave
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
       - /var/lib/docker:/var/lib/docker:ro
     security_opt:
       - no-new-privileges:true
