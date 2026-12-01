@@ -1,12 +1,15 @@
 import { left } from '@/core/either'
 import { ImageStorageError } from '@/domain/enterprise/errors/image-storage-error'
 import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
-import { type R2Config, R2ProjectImageStorage } from './r2-project-image-storage'
+import {
+  type LocalImageStorageConfig,
+  LocalProjectImageStorage,
+} from './local-project-image-storage'
 
 const unconfiguredStorage: ProjectImageStorage = {
   configured: false,
   async upload() {
-    return left(new ImageStorageError('R2 storage is not configured'))
+    return left(new ImageStorageError('Image storage is not configured'))
   },
   async remove() {},
   isOwnUrl() {
@@ -14,13 +17,10 @@ const unconfiguredStorage: ProjectImageStorage = {
   },
 }
 
-function readR2Config(): R2Config | null {
+function readStorageConfig(): LocalImageStorageConfig | null {
   const config = {
-    accountId: process.env.R2_ACCOUNT_ID ?? '',
-    accessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
-    bucket: process.env.R2_BUCKET ?? '',
-    publicUrl: process.env.R2_PUBLIC_URL ?? '',
+    directory: process.env.IMAGE_STORAGE_DIR ?? '',
+    publicUrl: process.env.IMAGE_PUBLIC_URL ?? '',
   }
   if (Object.values(config).some((value) => !value.trim())) return null
   try {
@@ -34,11 +34,11 @@ function readR2Config(): R2Config | null {
 let cached: { signature: string; storage: ProjectImageStorage } | null = null
 
 export function makeProjectImageStorage(): ProjectImageStorage {
-  const config = readR2Config()
+  const config = readStorageConfig()
   if (!config) return unconfiguredStorage
   const signature = JSON.stringify(config)
   if (cached?.signature !== signature) {
-    cached = { signature, storage: new R2ProjectImageStorage(config) }
+    cached = { signature, storage: new LocalProjectImageStorage(config) }
   }
   return cached.storage
 }
