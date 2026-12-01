@@ -11,10 +11,19 @@ RUN npm ci --no-audit --no-fund
 
 FROM base AS builder
 ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
-ENV DATABASE_URL=$DATABASE_URL
+ARG NEXT_PUBLIC_SENTRY_DSN=
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=
+ARG SENTRY_RELEASE=
+ENV DATABASE_URL=$DATABASE_URL \
+    NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
+    SENTRY_ORG=$SENTRY_ORG \
+    SENTRY_PROJECT=$SENTRY_PROJECT \
+    SENTRY_RELEASE=$SENTRY_RELEASE
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN --mount=type=secret,id=sentry_auth_token \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" npm run build
 
 FROM base AS migrate
 ENV NODE_ENV=production
