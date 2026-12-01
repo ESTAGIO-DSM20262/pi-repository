@@ -28,7 +28,10 @@
 
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap json
+			request>uri regexp "(token=|code=|state=|/reset-password/)[^&/?#]*" "${1}REDACTED"
+		}
 	}
 }
 
