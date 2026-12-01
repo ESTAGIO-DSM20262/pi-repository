@@ -32,6 +32,7 @@ docker compose --profile migrate run --rm migrate
 
 echo "==> Starting containers"
 docker compose up -d --wait --wait-timeout 180 db app caddy
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile </dev/null
 
 if [[ -f .current_tag ]]; then
   cp .current_tag .previous_tag
