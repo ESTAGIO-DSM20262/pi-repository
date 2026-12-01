@@ -5,9 +5,18 @@
 		max_size 10MB
 	}
 
-	reverse_proxy app:3000 {
-		health_uri /login
-		health_interval 30s
+	handle_path /uploads/* {
+		root * /srv/uploads
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:3000 {
+			health_uri /login
+			health_interval 30s
+		}
 	}
 
 	log {
