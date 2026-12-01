@@ -38,6 +38,12 @@ if [[ -f .current_tag ]]; then
 fi
 echo "$TAG" > .current_tag
 
+tmp_env="$(mktemp .env.tag.XXXXXX)"
+grep -v '^TAG=' .env > "$tmp_env" || true
+echo "TAG=$TAG" >> "$tmp_env"
+chmod 600 "$tmp_env"
+mv "$tmp_env" .env
+
 echo "==> Cleaning up old images"
 docker image prune -af --filter "until=168h" >/dev/null || true
 
