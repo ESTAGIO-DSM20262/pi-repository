@@ -22,6 +22,7 @@ export APP_DOMAIN
 
 echo "==> Pulling images for $TAG"
 docker compose pull db app caddy
+if grep -qE '^GRAFANA_CLOUD_TOKEN=.+' .env; then docker compose --profile observability pull alloy; fi
 docker compose --profile migrate pull migrate
 
 echo "==> Starting database"
@@ -43,6 +44,11 @@ SELECT 'CREATE ROLE monitoring LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles W
 ALTER ROLE monitoring WITH LOGIN PASSWORD '$monitoring_password' CONNECTION LIMIT 3;
 GRANT pg_monitor TO monitoring;
 SQL
+fi
+
+if grep -qE '^GRAFANA_CLOUD_TOKEN=.+' .env; then
+  echo "==> Starting observability agent"
+  docker compose --profile observability up -d alloy
 fi
 
 if [[ -f .current_tag ]]; then

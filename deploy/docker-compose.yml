@@ -65,6 +65,37 @@ services:
       - ALL
     logging: *logging
 
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    profiles:
+      - observability
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      GOMEMLIMIT: 150MiB
+      GRAFANA_PROM_URL: ${GRAFANA_PROM_URL:-}
+      GRAFANA_PROM_USER: ${GRAFANA_PROM_USER:-}
+      GRAFANA_LOKI_URL: ${GRAFANA_LOKI_URL:-}
+      GRAFANA_LOKI_USER: ${GRAFANA_LOKI_USER:-}
+      GRAFANA_CLOUD_TOKEN: ${GRAFANA_CLOUD_TOKEN:-}
+      POSTGRES_MONITORING_DSN: postgresql://monitoring:${POSTGRES_MONITORING_PASSWORD:-}@db:5432/${POSTGRES_DB:-acervo}?sslmode=disable
+    mem_limit: 200m
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /proc:/host/proc:ro
+      - /sys:/sys:ro
+      - /:/host/root:ro,rslave
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -85,6 +116,7 @@ services:
     logging: *logging
 
 volumes:
+  alloy-data:
   pg-data:
   uploads:
   next-cache:
