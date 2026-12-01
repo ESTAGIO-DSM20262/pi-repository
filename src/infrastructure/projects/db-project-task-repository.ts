@@ -23,9 +23,9 @@ export class DbProjectTaskRepository implements ProjectTaskRepository {
 
   async createMany(tasks: ProjectTaskCreateRecord[], revisions: ProjectRevisionCreateRecord[]) {
     if (tasks.length === 0) return
-    await db.batch([
-      db.insert(projectProgressTasks).values(tasks),
-      db.insert(projectProgressRevisions).values(revisions),
-    ])
+    await db.transaction(async (tx) => {
+      await tx.insert(projectProgressTasks).values(tasks)
+      await tx.insert(projectProgressRevisions).values(revisions)
+    })
   }
 }
