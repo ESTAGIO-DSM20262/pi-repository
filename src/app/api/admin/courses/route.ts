@@ -96,23 +96,20 @@ export async function PATCH(request: Request) {
     if (!validation.ok) return jsonError(validation.error, 400)
 
     const { name, abbreviation } = validation.value
-    const updateCourse = db
-      .update(courses)
-      .set({ name, abbreviation, active: nextActive, updatedAt: new Date() })
-      .where(eq(courses.id, id))
-      .returning()
-
-    // Renomear o curso atualiza os usuários vinculados na mesma transação.
-    const [updated] =
-      name === current.name
-        ? [await updateCourse]
-        : await db.batch([
-            updateCourse,
-            db
-              .update(users)
-              .set({ course: name, updatedAt: new Date() })
-              .where(eq(users.course, current.name)),
-          ])
+    const updated = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(courses)
+        .set({ name, abbreviation, active: nextActive, updatedAt: new Date() })
+        .where(eq(courses.id, id))
+        .returning()
+      if (name !== current.name) {
+        await tx
+          .update(users)
+          .set({ course: name, updatedAt: new Date() })
+          .where(eq(users.course, current.name))
+      }
+      return rows
+    })
 
     return NextResponse.json(
       { course: { ...updated[0], userCount: current.userCount } },
