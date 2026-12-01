@@ -112,9 +112,12 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$TARGET" "mkdir -p /opt/acervo/alloy"
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             deploy/docker-compose.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh \
             "$TARGET:/opt/acervo/"
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            deploy/alloy/config.alloy "$TARGET:/opt/acervo/alloy/"
       - name: Migrate and roll out
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
