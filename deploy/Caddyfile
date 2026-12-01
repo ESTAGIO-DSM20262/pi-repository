@@ -17,6 +17,8 @@
 		reverse_proxy app:3000 {
 			health_uri /login
 			health_interval 30s
+			lb_try_duration 30s
+			lb_try_interval 1s
 		}
 	}
 
