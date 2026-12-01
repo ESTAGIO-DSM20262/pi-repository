@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 
 const securityHeaders = [
@@ -27,4 +28,16 @@ const nextConfig = {
   },
 } satisfies NextConfig
 
-export default nextConfig
+const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN)
+
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  tunnelRoute: '/monitoring',
+  widenClientFileUpload: true,
+  release: { name: process.env.SENTRY_RELEASE, create: uploadSourceMaps },
+  sourcemaps: { disable: !uploadSourceMaps, deleteSourcemapsAfterUpload: true },
+})

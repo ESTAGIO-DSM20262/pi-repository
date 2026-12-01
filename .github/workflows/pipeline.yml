@@ -58,6 +58,13 @@ jobs:
           context: .
           target: runner
           push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            SENTRY_RELEASE=${{ steps.meta.outputs.tag }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
             ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
             ${{ env.IMAGE }}:latest
@@ -105,9 +112,12 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$TARGET" "mkdir -p /opt/acervo/alloy"
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             deploy/docker-compose.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh \
             "$TARGET:/opt/acervo/"
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            deploy/alloy/config.alloy "$TARGET:/opt/acervo/alloy/"
       - name: Migrate and roll out
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
