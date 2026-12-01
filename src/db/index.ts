@@ -1,9 +1,11 @@
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { Pool } from 'pg'
 
 const connectionString = process.env.DATABASE_URL
 if (!connectionString) throw new Error('DATABASE_URL is not set')
 
-const sql = neon(connectionString)
+const pool = new Pool({ connectionString, max: 10 })
 
-export const db = drizzle({ client: sql })
+export const db = drizzle({ client: pool })
+
+export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
