@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
 import { COURSE_ABBREVIATION_MAX, COURSE_NAME_MAX } from '@/application/courses/course-rules'
 import {
@@ -31,6 +32,7 @@ async function sendCourseRequest(
 }
 
 export function AdminCoursesSection() {
+  const router = useRouter()
   const { courses, loading, error: loadError, reload } = useAdminCourses()
   const [newName, setNewName] = useState('')
   const [newAbbreviation, setNewAbbreviation] = useState('')
@@ -53,6 +55,7 @@ export function AdminCoursesSection() {
       await action()
       setNotice(successMessage)
       notifyCoursesChanged()
+      router.refresh()
       return true
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Falha ao salvar o curso.')

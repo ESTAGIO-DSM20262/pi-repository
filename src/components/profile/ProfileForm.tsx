@@ -1,7 +1,9 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
+import { authClient } from '@/infrastructure/auth/auth-client'
 import type { ProfileRecord } from '@/presentation/profile/profile-record'
 import {
   createProfileSchema,
@@ -27,6 +29,8 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
+  const router = useRouter()
+  const { refetch: refetchSession } = authClient.useSession()
   const isAdmin = profile.role === 'admin'
 
   const {
@@ -57,6 +61,8 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
         const payload = (await response.json()) as { profile: ProfileRecord }
         reset(toProfileFormValues(payload.profile), { keepIsSubmitSuccessful: true })
         onSaved(payload.profile)
+        await refetchSession()
+        router.refresh()
       } catch (saveError) {
         setError('root.server', {
           message: saveError instanceof Error ? saveError.message : DEFAULT_ERROR,

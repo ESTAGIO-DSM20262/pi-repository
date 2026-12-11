@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   PROFESSOR_REGISTRATION_MAX_LENGTH,
@@ -69,6 +70,7 @@ async function readError(response: Response, fallback: string) {
 }
 
 export function AdminUsersSection({ currentUserId }: { currentUserId: string }) {
+  const router = useRouter()
   const [users, setUsers] = useState<AdminUserRecord[]>([])
   const { courses } = useAdminCourses()
   const [loading, setLoading] = useState(true)
@@ -162,6 +164,7 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
         throw new Error(await readError(response, 'Não foi possível atualizar o usuário.'))
       setEditing(null)
       setNotice('Dados do usuário atualizados no banco de dados.')
+      router.refresh()
       await loadUsers()
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Falha ao atualizar usuário.')
@@ -189,6 +192,7 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
       )
       setPendingDeactivation(null)
       setPendingActivation(null)
+      router.refresh()
       await loadUsers()
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Falha ao alterar status do usuário.')

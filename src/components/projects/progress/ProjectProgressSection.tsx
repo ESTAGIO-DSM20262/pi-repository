@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   buildTaskProgressBar,
@@ -96,6 +97,7 @@ export function ProjectProgressSection({
   canManage: canManageFromPage,
   members,
 }: ProjectProgressSectionProps) {
+  const router = useRouter()
   const [tasks, setTasks] = useState<ProgressTask[]>([])
   const [revisions, setRevisions] = useState<ProgressRevision[]>([])
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
@@ -202,6 +204,7 @@ export function ProjectProgressSection({
       if (!response.ok) {
         throw new Error(data?.error ?? 'Não foi possível atualizar o status da tarefa.')
       }
+      router.refresh()
       await loadTasks(task.id, true)
     } catch (caught) {
       setStatusError(
@@ -225,6 +228,7 @@ export function ProjectProgressSection({
   async function onSaved(taskId: string) {
     setDialogOpen(false)
     setEditingTask(null)
+    router.refresh()
     await loadTasks(taskId)
   }
 

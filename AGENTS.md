@@ -1031,6 +1031,13 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - **Paginação dos painéis:** "Projetos Cadastrados"/"Seus Projetos" e "Favoritos" paginam com o componente `Pagination`: 4 por página abaixo de 640px e 8 a partir dele (`PROJECTS_PAGE_SIZE`, `libs/usePageSize.ts`). Mudar qualquer filtro volta à página 1.
 - **Dropdown de curso no mobile:** grids de formulários com `SelectDropdown` usam `grid-cols-1 sm:grid-cols-2` e filhos com `min-w-0`; o botão do dropdown e o corpo dos modais cortam o excesso de largura.
 
+## Atualização da tela depois de salvar
+
+- Toda ação no cliente que grava dados chama `router.refresh()` depois do sucesso, mesmo que o componente já recarregue a própria lista pela API. As etiquetas ("Indicado", "Melhor PI", situação, desativado), os indicadores dos painéis e as outras páginas guardadas pelo Next (Cache Components preserva as rotas visitadas com Activity) vêm do servidor e ficam velhos sem isso. Vale para indicação, melhor PI, ativação, edição de projeto, tarefas, usuários, cursos, importações e perfil.
+- A seção "Melhor PI" da página do projeto é recriada quando mudam as indicações ou a ativação (`key` em `ProjectPublicView`), porque ela busca os dados pela API.
+- O cabeçalho lê o nome pela sessão do cliente, então salvar o perfil também chama `refetch` de `authClient.useSession()`.
+- A indicação só mostra a etiqueta quando todos os orientadores do projeto indicaram (seção 19).
+
 ## Acessibilidade (branch `feat/acessibilidade`)
 
 - **Preferências globais**: `src/presentation/accessibility/` guarda tipos, validação e atributos (`preferences.ts`), o `AccessibilityProvider` (`accessibility-context.tsx`, `useSyncExternalStore` sobre `localStorage`, chave `acervo:a11y:v1`) e o script que aplica os atributos antes da hidratação (`no-flash-script.ts`, carregado com `next/script` `beforeInteractive` no `layout.tsx`). O `<html>` usa `suppressHydrationWarning` e já nasce com os atributos padrão. Qualquer mudança nos atributos deve ser feita nos dois lugares; `preferences.test.ts` compara o script com `preferencesToAttributes`.

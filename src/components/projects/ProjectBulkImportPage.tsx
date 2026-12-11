@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { type DragEvent, type FormEvent, type ReactNode, useRef, useState } from 'react'
 import { MAX_PROJECT_IMPORT_ROWS } from '@/application/projects/project-import-limits'
 import { BackButton } from '@/components/ui/BackButton'
@@ -144,6 +145,7 @@ function IssueList({
 }
 
 export function ProjectBulkImportPage({ role, backHref }: ProjectBulkImportPageProps) {
+  const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -200,6 +202,7 @@ export function ProjectBulkImportPage({ role, backHref }: ProjectBulkImportPageP
         throw new Error(data.error ?? 'Não foi possível importar a planilha.')
       }
       setResult(data)
+      router.refresh()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Erro inesperado durante a importação.')
     } finally {

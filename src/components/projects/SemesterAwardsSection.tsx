@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   type AwardCandidate,
@@ -251,6 +252,7 @@ function ChoiceDetails({ pending }: { pending: PendingChoice }) {
 }
 
 export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
+  const router = useRouter()
   const headingId = useId()
   const [candidates, setCandidates] = useState<AwardCandidate[]>([])
   const [loading, setLoading] = useState(true)
@@ -373,6 +375,7 @@ export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
               description: `${item.project.title} é o melhor PI de ${item.project.cycle}, ${item.project.semester}º semestre.`,
             },
       )
+      router.refresh()
       await load()
     } catch (caught) {
       setChoice(null)
@@ -384,6 +387,7 @@ export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
             ? caught.message
             : 'Falha ao salvar. A lista foi atualizada; tente novamente.',
       })
+      router.refresh()
       await load()
     } finally {
       setPending(false)

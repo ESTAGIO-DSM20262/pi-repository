@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { type DragEvent, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   PROFESSOR_REGISTRATION_MAX_LENGTH,
@@ -83,6 +84,7 @@ function Feedback({ kind, children }: { kind: 'success' | 'error' | 'info'; chil
 }
 
 export function UserRegistrationPage() {
+  const router = useRouter()
   const [role, setRole] = useState<Role>('student')
   const [form, setForm] = useState<UserForm>({
     name: '',
@@ -141,6 +143,7 @@ export function UserRegistrationPage() {
       if (!response.ok || !data.credential)
         throw new Error(data.error ?? 'Não foi possível cadastrar o usuário.')
       setSingleCredential(data.credential)
+      router.refresh()
       setForm({
         name: '',
         email: '',
@@ -202,6 +205,7 @@ export function UserRegistrationPage() {
       if (!response.ok || !data.summary)
         throw new Error(data.error ?? 'Não foi possível importar a planilha.')
       setBatchResult(data)
+      router.refresh()
     } catch (error) {
       setBatchError(
         error instanceof Error ? error.message : 'Erro inesperado durante a importação.',

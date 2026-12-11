@@ -573,7 +573,10 @@ export function ProjectPublicView({
 
       {canManageSemesterAward && (
         <div className="mt-5">
-          <SemesterAwardsSection key={JSON.stringify(verification)} projectId={project.id} />
+          <SemesterAwardsSection
+            key={JSON.stringify([active, verification])}
+            projectId={project.id}
+          />
         </div>
       )}
 
