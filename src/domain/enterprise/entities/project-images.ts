@@ -86,3 +86,12 @@ export function suggestImageOrientation(width: number, height: number): ProjectI
 export function isProjectImageOrientation(value: unknown): value is ProjectImageOrientation {
   return value === 'horizontal' || value === 'vertical'
 }
+
+export function swapImagePositions<T>(images: T[], from: number, to: number): T[] {
+  const exists = (index: number) => index >= 0 && index < images.length
+  if (from === to || !exists(from) || !exists(to)) return images
+  const next = [...images]
+  next[from] = images[to]
+  next[to] = images[from]
+  return next
+}

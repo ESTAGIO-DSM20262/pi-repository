@@ -9,6 +9,7 @@ import {
   PROJECT_IMAGE_LIMITS,
   PROJECT_IMAGE_ORIENTATIONS,
   suggestImageOrientation,
+  swapImagePositions,
   validateProjectImage,
 } from '@/domain/enterprise/entities/project-images'
 import { uploadProjectImage } from '@/presentation/projects/project-image-upload'
@@ -41,6 +42,14 @@ function readDimensions(file: File): Promise<{ width: number; height: number }> 
 
 function megabytes(bytes: number) {
   return `${Math.round(bytes / (1024 * 1024))} MB`
+}
+
+function choiceClass(selected: boolean) {
+  return `cursor-pointer rounded-lg border px-2 py-1.5 text-center text-xs font-semibold transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${
+    selected
+      ? 'border-primary bg-primary-light text-primary'
+      : 'border-border text-slate-700 hover:border-primary/30'
+  }`
 }
 
 export function ProjectImagesEditor({ images, onChange, uploadEnabled }: ProjectImagesEditorProps) {
@@ -158,6 +167,31 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
 
               <fieldset className="mt-3">
                 <legend className="mb-1.5 text-[0.6875rem] font-bold text-slate-800">
+                  Ordem da imagem
+                </legend>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {Array.from(images, (_, slot) => slot + 1).map((position) => (
+                    <label
+                      key={position}
+                      title={position === 1 ? 'Capa do projeto' : undefined}
+                      className={choiceClass(position === index + 1)}
+                    >
+                      <input
+                        type="radio"
+                        name={`position-${image.key}`}
+                        value={position}
+                        checked={position === index + 1}
+                        onChange={() => onChange(swapImagePositions(images, index, position - 1))}
+                        className="sr-only"
+                      />
+                      {position}ª{position === 1 && ' (capa)'}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="mt-3">
+                <legend className="mb-1.5 text-[0.6875rem] font-bold text-slate-800">
                   Orientação da imagem
                 </legend>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -165,11 +199,7 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
                     <label
                       key={option.value}
                       title={option.hint}
-                      className={`cursor-pointer rounded-lg border px-2 py-1.5 text-center text-xs font-semibold transition ${
-                        image.orientation === option.value
-                          ? 'border-primary bg-primary-light text-primary'
-                          : 'border-border text-slate-700 hover:border-primary/30'
-                      }`}
+                      className={choiceClass(image.orientation === option.value)}
                     >
                       <input
                         type="radio"
@@ -211,7 +241,8 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
 
       <p className={hintClass}>
         Depois de enviar, indique se cada imagem é horizontal (sites e sistemas) ou vertical
-        (aplicativos). A página do projeto exibe cada orientação no formato adequado.
+        (aplicativos). A página do projeto exibe cada orientação no formato adequado. A 1ª imagem é
+        a capa do projeto e a que vai para o site da Fatec.
       </p>
     </div>
   )

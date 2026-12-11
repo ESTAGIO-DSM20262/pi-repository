@@ -3,6 +3,7 @@ import {
   isProjectImageOrientation,
   PROJECT_IMAGE_LIMITS,
   suggestImageOrientation,
+  swapImagePositions,
   validateProjectImage,
 } from './project-images'
 
@@ -58,5 +59,19 @@ describe('orientação da imagem', () => {
     expect(isProjectImageOrientation('vertical')).toBe(true)
     expect(isProjectImageOrientation('horizontal')).toBe(true)
     expect(isProjectImageOrientation('quadrada')).toBe(false)
+  })
+})
+
+describe('swapImagePositions', () => {
+  it('troca de lugar a imagem escolhida com a que ocupava a posição', () => {
+    expect(swapImagePositions(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'b', 'a'])
+    expect(swapImagePositions(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('mantém a ordem quando a posição não muda ou não existe', () => {
+    const images = ['a', 'b']
+    expect(swapImagePositions(images, 1, 1)).toBe(images)
+    expect(swapImagePositions(images, 0, 2)).toBe(images)
+    expect(swapImagePositions(images, -1, 0)).toBe(images)
   })
 })

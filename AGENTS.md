@@ -634,7 +634,7 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   armazenamento fica desligado: as páginas `/projetos/novo` e `/projetos/[id]/editar` passam
   `imageUploadEnabled={isProjectImageStorageConfigured()}` e o editor mostra "Envio em breve".
   Depois de enviar, a pessoa escolhe a orientação de cada imagem (`suggestImageOrientation` sugere
-  pela proporção). `ProjectImageGallery` exibe as horizontais em 16:9 e as verticais em moldura de
+  pela proporção). No mesmo cartão, a pessoa escolhe a **ordem** da imagem (1ª, 2ª, 3ª); escolher uma posição troca a imagem de lugar com a que estava nela (`swapImagePositions`). A ordem da lista vira `project_images.position`, e a 1ª é a capa dos cartões e a imagem usada pelo site da Fatec. A galeria da página do projeto continua agrupando por orientação: `ProjectImageGallery` exibe as horizontais em 16:9 e as verticais em moldura de
   celular 9:16. **Persistência:** cada imagem é uma linha de `project_images` (`db/schema.ts`,
   migration `20261130_project_images.sql`): `id`, `project_id` (FK para `projects`, `ON DELETE
   CASCADE`), `url` (única), `title`, `orientation` (`horizontal`|`vertical`), `position` (ordem na
