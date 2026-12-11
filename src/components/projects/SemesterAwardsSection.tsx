@@ -32,11 +32,6 @@ interface PendingChoice {
   suggestions: AwardCandidate[] | null
 }
 
-function cycleLabel(cycle: string) {
-  const match = /^(\d{4})\/([12])$/.exec(cycle)
-  return match ? `${cycle} (${match[2]}º semestre de ${match[1]})` : cycle
-}
-
 function criteriaText(count: number) {
   return `${count} de ${TOTAL_CRITERIA} ${count === 1 ? 'critério atendido' : 'critérios atendidos'}`
 }
@@ -297,7 +292,7 @@ export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
       counts.set(item.project.cycle, (counts.get(item.project.cycle) ?? 0) + 1)
     }
     return [...counts.entries()]
-      .map(([value, count]) => ({ value, label: cycleLabel(value), count }))
+      .map(([value, count]) => ({ value, label: value, count }))
       .sort((a, b) => b.value.localeCompare(a.value))
   }, [candidates])
 
@@ -367,12 +362,12 @@ export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
           ? {
               variant: 'success',
               title: 'Escolha retirada',
-              description: `${item.project.title} deixou de ser o melhor PI de ${item.project.cycle}, ${item.project.semester}º semestre.`,
+              description: `${item.project.title} deixou de ser o melhor PI do período ${item.project.cycle}, ${item.project.semester}º semestre do curso.`,
             }
           : {
               variant: 'award',
               title: 'Melhor PI definido',
-              description: `${item.project.title} é o melhor PI de ${item.project.cycle}, ${item.project.semester}º semestre.`,
+              description: `${item.project.title} é o melhor PI do período ${item.project.cycle}, ${item.project.semester}º semestre do curso.`,
             },
       )
       router.refresh()
@@ -547,7 +542,7 @@ export function SemesterAwardsSection({ projectId }: { projectId?: string }) {
         }
         description={
           choice
-            ? `${choice.item.project.title} · ${cycleLabel(choice.item.project.cycle)} · ${choice.item.project.semester}º semestre do curso.`
+            ? `${choice.item.project.title} · período ${choice.item.project.cycle} · ${choice.item.project.semester}º semestre do curso.`
             : ''
         }
         details={choice ? <ChoiceDetails pending={choice} /> : undefined}

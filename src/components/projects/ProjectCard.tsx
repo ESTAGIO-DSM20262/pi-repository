@@ -13,6 +13,8 @@ const TONE = {
 const TAG =
   'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[0.6875rem] font-semibold'
 
+const TAG_ICON = 'flex @max-[18.5rem]:hidden'
+
 interface ProjectCardProps {
   project: ListedProject
   isAuthenticated?: boolean
@@ -65,35 +67,47 @@ export function ProjectCard({
         )}
       </div>
 
-      <div className="flex min-h-[4.5rem] items-center justify-between gap-2 border-y border-border-light px-4 py-2">
-        <div
-          className={`flex min-w-0 flex-col items-start gap-1 ${inactive ? 'opacity-70 grayscale' : ''}`}
-        >
+      <div className="@container border-y border-border-light px-4 py-2 max-[359px]:px-3">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-1.5">
           {p.bestOfSemester && (
-            <span className={`${TAG} bg-secondary text-white`}>
-              <i className="fi fi-rr-trophy flex" aria-hidden="true" /> Melhor PI escolhido
+            <span
+              className={`inline-flex h-10 items-center gap-2.5 whitespace-nowrap rounded-md bg-secondary px-3 text-white @max-[18.5rem]:gap-2 @max-[18.5rem]:px-2 ${
+                inactive ? 'opacity-70 grayscale' : ''
+              }`}
+            >
+              <i className="fi fi-rr-trophy flex text-base" aria-hidden="true" />
+              <span className="flex flex-col leading-none">
+                <span className="text-xs font-bold">Melhor PI</span>{' '}
+                <span className="mt-[0.3125rem] text-[0.625rem] font-medium">
+                  Período {p.cycle}
+                </span>
+              </span>
             </span>
           )}
           {p.verified && (
-            <span className={`${TAG} border border-accent bg-accent-light text-secondary-hover`}>
-              <i className="fi fi-rr-check-circle flex text-primary" aria-hidden="true" /> PI
-              Indicado
+            <span
+              className={`${TAG} border border-accent bg-accent-light text-secondary-hover ${
+                inactive ? 'opacity-70 grayscale' : ''
+              }`}
+            >
+              <i className={`fi fi-rr-check-circle text-primary ${TAG_ICON}`} aria-hidden="true" />
+              PI Indicado
             </span>
           )}
-        </div>
-
-        <div className="ml-auto shrink-0">
           {inactive ? (
-            <span className={`${TAG} bg-slate-700 text-white`}>
-              <i className="fi fi-rr-eye-crossed flex" aria-hidden="true" /> Desativado
+            <span className={`${TAG} ml-auto border border-slate-300 bg-slate-100 text-slate-700`}>
+              <i className={`fi fi-rr-eye-crossed ${TAG_ICON}`} aria-hidden="true" />
+              Desativado
             </span>
           ) : p.status === 'publicado' ? (
-            <span className={`${TAG} bg-primary text-white`}>
-              <i className="fi fi-rr-flag flex" aria-hidden="true" /> Concluído
+            <span className={`${TAG} ml-auto bg-primary text-white`}>
+              <i className={`fi fi-rr-flag ${TAG_ICON}`} aria-hidden="true" />
+              Concluído
             </span>
           ) : p.status === 'em_andamento' ? (
-            <span className={`${TAG} bg-amber-100 text-amber-900`}>
-              <i className="fi fi-rr-clock flex" aria-hidden="true" /> Em andamento
+            <span className={`${TAG} ml-auto border border-amber-200 bg-amber-100 text-amber-900`}>
+              <i className={`fi fi-rr-clock ${TAG_ICON}`} aria-hidden="true" />
+              Em andamento
             </span>
           ) : null}
         </div>
