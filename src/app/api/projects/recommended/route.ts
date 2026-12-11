@@ -1,7 +1,8 @@
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/db'
-import { projects, semesterAwards } from '@/db/schema'
+import { projectImages, projects, semesterAwards } from '@/db/schema'
+import { groupProjectImages } from '@/infrastructure/projects/project-image-rows'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -38,8 +39,29 @@ export async function GET(request: Request) {
       .where(eq(projects.active, true))
       .orderBy(desc(semesterAwards.selectedAt))
 
+    const imageRows =
+      rows.length === 0
+        ? []
+        : await db
+            .select({
+              projectId: projectImages.projectId,
+              url: projectImages.url,
+              title: projectImages.title,
+              orientation: projectImages.orientation,
+              position: projectImages.position,
+            })
+            .from(projectImages)
+            .where(
+              inArray(
+                projectImages.projectId,
+                rows.map((row) => row.id),
+              ),
+            )
+    const images = groupProjectImages(imageRows)
+
     const data = rows.map((row) => ({
       ...row,
+      images: images.get(row.id) ?? [],
       projectUrl: new URL(`/projetos/${encodeURIComponent(row.id)}`, request.url).toString(),
     }))
 
