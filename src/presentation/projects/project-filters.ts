@@ -147,7 +147,8 @@ export function getChips(
 ): Chip[] {
   const chips: Chip[] = []
 
-  if (f.query) chips.push({ id: 'q', label: `Busca: “${f.query}”` })
+  const query = f.query.trim()
+  if (query) chips.push({ id: 'q', label: `Busca: “${query}”` })
 
   if (f.cycle) chips.push({ id: 'cycle', label: f.cycle })
 

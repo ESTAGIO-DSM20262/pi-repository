@@ -29,12 +29,12 @@ const projects = [
   makeProject('d', { cycle: '2026/2' }),
 ]
 
-describe('filtro de semestre letivo', () => {
-  it('mostra todos os projetos quando nenhum semestre letivo está selecionado', () => {
+describe('filtro de período letivo', () => {
+  it('mostra todos os projetos quando nenhum período letivo está selecionado', () => {
     expect(applyFilters(projects, EMPTY_FILTERS)).toHaveLength(4)
   })
 
-  it('filtra por um único semestre letivo', () => {
+  it('filtra por um único período letivo', () => {
     const result = applyFilters(projects, { ...EMPTY_FILTERS, cycle: '2026/2' })
     expect(result.map((project) => project.id)).toEqual(['a', 'd'])
   })
@@ -48,7 +48,7 @@ describe('filtro de semestre letivo', () => {
     ])
   })
 
-  it('gera um único chip e o remove limpando o semestre letivo', () => {
+  it('gera um único chip e o remove limpando o período letivo', () => {
     const filters = { ...EMPTY_FILTERS, cycle: '2026/1' }
     const chips = getChips(filters, [])
     expect(chips).toEqual([{ id: 'cycle', label: '2026/1' }])
@@ -120,5 +120,16 @@ describe('filtro de curso', () => {
     )
     expect(chips).toEqual([{ id: 'course', label: 'ADS - Análise e Desenvolvimento de Sistemas' }])
     expect(removeChip(filters, 'course').course).toBe('')
+  })
+})
+
+describe('busca digitada', () => {
+  it('não cria etiqueta de busca só com espaços', () => {
+    expect(getChips({ ...EMPTY_FILTERS, query: '   ' }, [])).toEqual([])
+  })
+
+  it('mostra o termo sem os espaços das pontas', () => {
+    const chips = getChips({ ...EMPTY_FILTERS, query: 'react ' }, [])
+    expect(chips).toEqual([{ id: 'q', label: 'Busca: “react”' }])
   })
 })
