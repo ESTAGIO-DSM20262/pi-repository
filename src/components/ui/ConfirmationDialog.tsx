@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRestoreFocus } from '@/libs/useRestoreFocus'
 import {
   type DialogTone,
-  dialogBackdropStyle,
+  dialogBackdropClass,
   dialogBodyClass,
   dialogCancelButtonClass,
   dialogCloseClass,
@@ -123,8 +123,7 @@ export function ConfirmationDialog({
       }`}
     >
       <div
-        className="absolute inset-0"
-        style={dialogBackdropStyle}
+        className={dialogBackdropClass}
         aria-hidden="true"
         onMouseDown={() => {
           if (!pendingRef.current) onCancelRef.current()

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { primaryButtonClass } from '../../libs/styles'
 import { useRestoreFocus } from '../../libs/useRestoreFocus'
 import {
-  dialogBackdropStyle,
+  dialogBackdropClass,
   dialogCloseClass,
   dialogOverlayClass,
   dialogTopLayerClass,
@@ -126,8 +126,7 @@ export function Modal({
         type="button"
         aria-label="Fechar aviso"
         onClick={() => onCloseRef.current()}
-        className="absolute inset-0 h-full w-full cursor-default"
-        style={dialogBackdropStyle}
+        className={`${dialogBackdropClass} h-full w-full`}
       />
       <div
         ref={dialogRef}

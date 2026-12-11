@@ -94,7 +94,7 @@ export function MobileNavMenu({ pathname, user, loading, onSignOut }: MobileNavM
               type="button"
               aria-hidden="true"
               tabIndex={-1}
-              className="fixed inset-0 z-[70] cursor-default bg-slate-950/50"
+              className="overlay-backdrop fixed inset-0 z-[70] cursor-default"
               onClick={() => setOpen(false)}
             />
             <div

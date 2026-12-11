@@ -4,11 +4,7 @@ export const dialogLayerClass = 'z-[2147483646]'
 
 export const dialogTopLayerClass = 'z-[2147483647]'
 
-export const dialogBackdropClass = 'absolute inset-0 cursor-default bg-slate-950/70'
-
-export const dialogBackdropStyle = {
-  backgroundColor: 'rgba(2, 6, 23, 0.7)',
-} as const
+export const dialogBackdropClass = 'overlay-backdrop absolute inset-0 cursor-default'
 
 export type DialogSize = 'sm' | 'md' | 'lg'
 

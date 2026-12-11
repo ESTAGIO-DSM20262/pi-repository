@@ -42,9 +42,8 @@ export function AuthActionOverlay({ message }: AuthActionOverlayProps) {
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0"
+        className="overlay-backdrop absolute inset-0"
         style={{
-          backgroundColor: 'rgba(2, 6, 23, 0.72)',
           backdropFilter: 'blur(1px)',
           WebkitBackdropFilter: 'blur(1px)',
         }}

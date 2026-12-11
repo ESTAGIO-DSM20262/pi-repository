@@ -487,7 +487,7 @@ export function FilterPanel({
           aria-label="Fechar filtros"
           onClick={onToggle}
           tabIndex={open ? 0 : -1}
-          className={`absolute inset-0 h-full w-full cursor-default bg-slate-950/40 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+          className={`overlay-backdrop absolute inset-0 h-full w-full cursor-default transition-opacity duration-300 ease-out motion-reduce:transition-none ${
             open ? 'opacity-100' : 'opacity-0'
           }`}
         />

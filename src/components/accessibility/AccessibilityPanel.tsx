@@ -173,7 +173,7 @@ export function AccessibilityPanel() {
           tabIndex={-1}
           aria-hidden="true"
           onClick={closePanel}
-          className="pointer-events-auto fixed inset-0 cursor-default bg-black/70 sm:hidden"
+          className="overlay-backdrop pointer-events-auto fixed inset-0 cursor-default sm:hidden"
         />
       )}
       {open && (

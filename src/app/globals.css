@@ -34,6 +34,11 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+
+  --overlay-rgb: 2 6 23;
+  --overlay-image: rgb(var(--overlay-rgb) / 0.32);
+  --overlay-backdrop: rgb(var(--overlay-rgb) / 0.72);
+  --overlay-viewer: rgb(var(--overlay-rgb) / 0.95);
 }
 
 @theme inline {
@@ -207,6 +212,24 @@ select {
 button:disabled,
 select:disabled {
   cursor: not-allowed;
+}
+
+html:root .overlay-image {
+  background-color: var(--overlay-image);
+}
+
+html:root .overlay-backdrop {
+  background-color: var(--overlay-backdrop);
+}
+
+@media (max-width: 639px) {
+  html:root .overlay-backdrop-mobile {
+    background-color: var(--overlay-backdrop);
+  }
+}
+
+html:root .overlay-viewer {
+  background-color: var(--overlay-viewer);
 }
 
 .modal-scrollbar {
@@ -470,5 +493,38 @@ select:disabled {
   textarea,
   select {
     font-size: 1rem;
+  }
+}
+
+button.viewer-trigger {
+  cursor: zoom-in;
+}
+
+@keyframes acervo-viewer-next {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+
+@keyframes acervo-viewer-previous {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+
+.viewer-slide-next {
+  animation: acervo-viewer-next 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.viewer-slide-previous {
+  animation: acervo-viewer-previous 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer-slide-next,
+  .viewer-slide-previous {
+    animation: none;
   }
 }

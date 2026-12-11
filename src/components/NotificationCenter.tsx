@@ -260,7 +260,7 @@ export function NotificationCenter() {
             type="button"
             aria-hidden="true"
             tabIndex={-1}
-            className="fixed inset-0 z-40 cursor-default max-sm:z-[70] max-sm:bg-slate-950/50"
+            className="overlay-backdrop-mobile fixed inset-0 z-40 cursor-default max-sm:z-[70]"
             onClick={() => setOpen(false)}
           />
           <section
