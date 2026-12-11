@@ -497,7 +497,7 @@ html:root .overlay-viewer {
 }
 
 button.viewer-trigger {
-  cursor: zoom-in;
+  cursor: pointer;
 }
 
 @keyframes acervo-viewer-next {
