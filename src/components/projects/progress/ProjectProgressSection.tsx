@@ -29,23 +29,23 @@ interface ProjectProgressSectionProps {
 const STATUS: Record<TaskDisplayStatus, { label: string; badge: string; dot: string }> = {
   overdue: {
     label: 'Atrasada',
-    badge: 'border-rose-200 bg-rose-50 text-rose-800',
-    dot: 'bg-rose-500 ring-rose-100',
+    badge: 'border-tone-alert/30 bg-tone-alert-soft text-tone-alert-ink',
+    dot: 'bg-tone-alert ring-tone-alert-soft',
   },
   pending: {
     label: 'Pendente',
-    badge: 'border-slate-200 bg-slate-100 text-slate-700',
+    badge: 'border-slate-200 bg-tone-pending-soft text-tone-pending-ink',
     dot: 'bg-slate-500 ring-slate-200',
   },
   in_progress: {
     label: 'Em andamento',
-    badge: 'border-amber-100 bg-amber-50/70 text-amber-700',
-    dot: 'bg-amber-400 ring-amber-100',
+    badge: 'border-tone-ongoing/45 bg-white text-tone-ongoing-ink',
+    dot: 'bg-tone-ongoing/60 ring-tone-ongoing-soft',
   },
   completed: {
     label: 'Concluída',
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    dot: 'bg-emerald-500 ring-emerald-100',
+    badge: 'border-tone-done/30 bg-tone-done-soft text-tone-done-ink',
+    dot: 'bg-tone-done ring-tone-done-soft',
   },
 }
 
@@ -280,7 +280,7 @@ export function ProjectProgressSection({
       </div>
 
       {!loading && !error && bar.total > 0 && (
-        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4">
+        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-slate-700">
@@ -293,7 +293,7 @@ export function ProjectProgressSection({
                 {bar.total === 1 ? 'tarefa concluída' : 'tarefas concluídas'}
               </p>
             </div>
-            <span className="text-xl font-semibold leading-none tabular-nums text-primary/90">
+            <span className="text-xl font-semibold leading-none tabular-nums text-tone-done-ink">
               {bar.completionRate}%
             </span>
           </div>
@@ -303,19 +303,19 @@ export function ProjectProgressSection({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={bar.completionRate}
-            className="mt-3 flex h-2 w-full gap-px overflow-hidden rounded-full bg-slate-200/70"
+            className="mt-3 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-tone-pending-soft"
           >
             {[
-              { key: 'completed', count: bar.completed, color: 'bg-emerald-400' },
-              { key: 'overdue', count: bar.overdue, color: 'bg-rose-400' },
-              { key: 'in_progress', count: bar.inProgress, color: 'bg-amber-300' },
-              { key: 'pending', count: bar.pending, color: 'bg-slate-300' },
+              { key: 'completed', count: bar.completed, color: 'bg-tone-done' },
+              { key: 'overdue', count: bar.overdue, color: 'bg-tone-alert' },
+              { key: 'in_progress', count: bar.inProgress, color: 'bg-tone-ongoing/60' },
+              { key: 'pending', count: bar.pending, color: 'bg-tone-pending/55' },
             ]
               .filter((segment) => segment.count > 0)
               .map((segment) => (
                 <span
                   key={segment.key}
-                  className={`${segment.color} h-full`}
+                  className={`${segment.color} h-full rounded-full`}
                   style={{ width: `${(segment.count / bar.total) * 100}%` }}
                 />
               ))}
@@ -433,7 +433,7 @@ export function ProjectProgressSection({
                     {STATUS[selectedDisplay].label}
                   </span>
                   {selectedDeadline && selectedDisplay !== 'overdue' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50/70 px-2.5 py-1 text-[0.625rem] font-semibold text-amber-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-warning/40 bg-white px-2.5 py-1 text-[0.625rem] font-semibold text-tone-warning-ink">
                       <i className="fi fi-rr-calendar flex" aria-hidden="true" />
                       {selectedDeadline}
                     </span>
@@ -464,7 +464,7 @@ export function ProjectProgressSection({
                       <i className="fi fi-rr-calendar flex text-primary" aria-hidden="true" /> Prazo
                     </dt>
                     <dd
-                      className={`mt-1.5 font-semibold ${selectedDisplay === 'overdue' ? 'text-rose-700' : 'text-slate-800'}`}
+                      className={`mt-1.5 font-semibold ${selectedDisplay === 'overdue' ? 'text-tone-alert-ink' : 'text-slate-800'}`}
                     >
                       {formatDateOnly(selectedTask.dueDate)}
                       {overdueSuffix}
@@ -658,7 +658,7 @@ export function ProjectProgressSection({
                       className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-2 ${STATUS[display].dot}`}
                     >
                       <i
-                        className={`fi ${statusIcon(display)} flex text-[0.6875rem] ${display === 'in_progress' ? 'text-amber-950' : 'text-white'}`}
+                        className={`fi ${statusIcon(display)} flex text-[0.6875rem] ${display === 'in_progress' ? 'text-[#06272e]' : 'text-white'}`}
                         aria-hidden="true"
                       />
                     </span>
@@ -675,7 +675,7 @@ export function ProjectProgressSection({
                           {versionLabel(task)}
                         </span>
                         <span
-                          className={`text-[0.5625rem] font-semibold ${display === 'overdue' ? 'text-rose-700' : 'text-slate-500'}`}
+                          className={`text-[0.5625rem] font-semibold ${display === 'overdue' ? 'text-tone-alert-ink' : 'text-slate-500'}`}
                         >
                           {STATUS[display].label}
                         </span>
@@ -685,7 +685,7 @@ export function ProjectProgressSection({
                       </p>
                       {deadline && (
                         <p
-                          className={`mt-1 flex items-center gap-1 text-[0.625rem] font-semibold ${display === 'overdue' ? 'text-rose-700' : 'text-amber-700'}`}
+                          className={`mt-1 flex items-center gap-1 text-[0.625rem] font-semibold ${display === 'overdue' ? 'text-tone-alert-ink' : 'text-tone-warning-ink'}`}
                         >
                           <i className="fi fi-rr-calendar flex" aria-hidden="true" /> {deadline}
                         </p>

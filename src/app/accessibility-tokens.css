@@ -1521,3 +1521,14 @@ html[data-a11y-contrast="high"]:not([data-a11y-theme="dark"]) {
   --color-tone-alert-soft: #ffffff;
   --color-tone-alert-ink: #000000;
 }
+
+html[data-a11y-contrast="high"]:not([data-a11y-theme="dark"]) #progresso {
+  --color-tone-done: #262626;
+  --color-tone-ongoing: #262626;
+  --color-tone-pending: #8c8c8c;
+  --color-tone-alert: #000000;
+}
+
+html[data-a11y-theme="dark"][data-a11y-colors="default"] #progresso {
+  --color-tone-ongoing: #aef0fb;
+}

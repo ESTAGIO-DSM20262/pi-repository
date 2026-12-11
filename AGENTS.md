@@ -924,12 +924,14 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   mudança como revisão menor (`vX.Y+1`) com a observação automática "Status alterado de A para B.",
   atribuída a quem mudou. `GET /api/projects/[id]/progress` devolve `canChangeStatus` por tarefa.
   Criar e editar tarefas continua só com o orientador principal e o administrador (seção 17).
-- **Visual calmo (sem mudar o layout):** em `ProjectProgressSection` o amarelo de "Em andamento"
-  é suave (`amber-50/70`, borda e texto `amber-100`/`amber-700`, ponto `amber-400` com ícone
-  `amber-950` para manter o contraste, segmento da barra `amber-300`), os demais segmentos da barra
-  ficam um tom mais claro e finos (`h-2`, com separação de 1px), o percentual usa `text-xl`,
-  `font-semibold` e algarismos tabulares em vez de `font-extrabold`, e selos de situação, prazos e
-  versões usam `font-semibold`/`font-bold` no lugar de `font-extrabold`.
+- **Cores da seção:** `ProjectProgressSection` usa a paleta `--color-tone-*` dos dashboards, não
+  `amber`/`emerald`/`rose`. Concluída = `tone-done`, Em andamento = `tone-ongoing` (a 60% na barra e
+  no marcador; selo branco com borda), Pendente = `tone-pending`, Atrasada = `tone-alert`.
+  `tone-warning` aparece só no aviso de prazo próximo, sem fundo amarelo. A barra é `h-2`, trilho
+  `tone-pending-soft`, segmentos arredondados com separação de 2px, e o percentual usa
+  `tone-done-ink`. Ajustes de tema próprios da seção (alto contraste claro em tons de cinza e "Em
+  andamento" mais claro no tema escuro) ficam no fim de `accessibility-tokens.css`, escopados em
+  `#progresso`.
 
 ## 27. Atribuir a mesma tarefa a vários projetos
 
