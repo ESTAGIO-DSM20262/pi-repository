@@ -1,7 +1,12 @@
 import Image from 'next/image'
 import type { ProjectImage } from '@/domain/enterprise/entities/project'
 
-export function ProjectCoverImage({ image }: { image: ProjectImage }) {
+interface ProjectCoverImageProps {
+  image: ProjectImage
+  plain?: boolean
+}
+
+export function ProjectCoverImage({ image, plain = false }: ProjectCoverImageProps) {
   const alt = image.title || 'Imagem do projeto'
 
   return (
@@ -15,7 +20,9 @@ export function ProjectCoverImage({ image }: { image: ProjectImage }) {
       ) : (
         <Image src={image.url} alt={alt} fill unoptimized className="object-cover object-top" />
       )}
-      <span aria-hidden="true" className="overlay-image pointer-events-none absolute inset-0" />
+      {!plain && (
+        <span aria-hidden="true" className="overlay-image pointer-events-none absolute inset-0" />
+      )}
     </>
   )
 }

@@ -10,6 +10,9 @@ const TONE = {
   slate: 'bg-slate-100',
 }
 
+const TAG =
+  'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[0.6875rem] font-semibold'
+
 interface ProjectCardProps {
   project: ListedProject
   isAuthenticated?: boolean
@@ -45,20 +48,13 @@ export function ProjectCard({
           : `bg-surface ${p.related ? 'border-primary/30' : 'border-border'}`
       }`}
     >
-      {inactive && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-28 items-center justify-center sm:h-[150px]">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
-            <i className="fi fi-rr-eye-crossed flex" aria-hidden="true" /> Desativado
-          </span>
-        </div>
-      )}
       <div
-        className={`relative flex h-28 flex-col sm:h-[150px] items-center justify-center gap-2 ${TONE[p.cover.tone]} ${
+        className={`relative flex aspect-video flex-col items-center justify-center gap-2 overflow-hidden ${TONE[p.cover.tone]} ${
           inactive ? 'opacity-50 grayscale' : ''
         }`}
       >
         {coverImage ? (
-          <ProjectCoverImage image={coverImage} />
+          <ProjectCoverImage image={coverImage} plain />
         ) : (
           <>
             <i className={`fi ${p.cover.icon} flex text-3xl text-slate-700`} aria-hidden="true" />
@@ -67,50 +63,57 @@ export function ProjectCard({
             </span>
           </>
         )}
+      </div>
 
-        {(p.bestOfSemester || p.verified) && (
-          <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
-            {p.bestOfSemester && (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-[0.6875rem] font-bold text-white shadow-sm">
-                <i className="fi fi-rr-trophy flex" aria-hidden="true" /> Melhor PI escolhido
-              </span>
-            )}
-            {p.verified && (
-              <span className="inline-flex items-center gap-1 rounded bg-accent-light px-2 py-0.5 text-[0.6875rem] font-semibold text-secondary-hover border border-accent">
-                <i className="fi fi-rr-check-circle flex text-primary" aria-hidden="true" /> PI
-                Indicado
-              </span>
-            )}
-          </div>
-        )}
+      <div className="flex min-h-[4.5rem] items-center justify-between gap-2 border-y border-border-light px-4 py-2">
+        <div
+          className={`flex min-w-0 flex-col items-start gap-1 ${inactive ? 'opacity-70 grayscale' : ''}`}
+        >
+          {p.bestOfSemester && (
+            <span className={`${TAG} bg-secondary text-white`}>
+              <i className="fi fi-rr-trophy flex" aria-hidden="true" /> Melhor PI escolhido
+            </span>
+          )}
+          {p.verified && (
+            <span className={`${TAG} border border-accent bg-accent-light text-secondary-hover`}>
+              <i className="fi fi-rr-check-circle flex text-primary" aria-hidden="true" /> PI
+              Indicado
+            </span>
+          )}
+        </div>
 
-        {inactive ? null : p.status === 'publicado' ? (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold text-white">
-            <i className="fi fi-rr-flag flex" aria-hidden="true" /> Concluído
-          </span>
-        ) : p.status === 'em_andamento' ? (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900">
-            <i className="fi fi-rr-clock flex" aria-hidden="true" /> Em andamento
-          </span>
-        ) : null}
-
-        <span className="absolute bottom-2 left-2 rounded bg-slate-700/90 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-white">
-          DSM {p.semester}º Semestre
-        </span>
+        <div className="ml-auto shrink-0">
+          {inactive ? (
+            <span className={`${TAG} bg-slate-700 text-white`}>
+              <i className="fi fi-rr-eye-crossed flex" aria-hidden="true" /> Desativado
+            </span>
+          ) : p.status === 'publicado' ? (
+            <span className={`${TAG} bg-primary text-white`}>
+              <i className="fi fi-rr-flag flex" aria-hidden="true" /> Concluído
+            </span>
+          ) : p.status === 'em_andamento' ? (
+            <span className={`${TAG} bg-amber-100 text-amber-900`}>
+              <i className="fi fi-rr-clock flex" aria-hidden="true" /> Em andamento
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className={`flex flex-1 flex-col p-4 ${inactive ? 'opacity-70 grayscale' : ''}`}>
-        <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-medium text-slate-600">
-          <span>Período letivo {p.cycle}</span>
-          <span className="text-right">
-            {advisorLabel}: {advisorText}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] font-medium text-slate-600">
+          <span className={`${TAG} bg-surface-secondary text-slate-700`}>
+            DSM {p.semester}º Semestre
           </span>
+          <span>Período letivo {p.cycle}</span>
         </div>
-        <h3 className="mt-2 line-clamp-3 break-words text-base font-semibold sm:text-lg leading-snug text-slate-900">
+        <h3 className="mt-3 line-clamp-3 break-words text-base font-semibold sm:text-lg leading-snug text-slate-900">
           {p.title}
         </h3>
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-text-secondary">
           {p.summary}
+        </p>
+        <p className="mt-2 break-words text-xs text-slate-600">
+          {advisorLabel}: {advisorText}
         </p>
         <ul className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {chips.map((c) => (
