@@ -21,8 +21,10 @@ import { AdminCoursesSection } from '@/components/admin/AdminCoursesSection'
 import { AdminUsersSection } from '@/components/admin/AdminUsersSection'
 import { FavoriteButton } from '@/components/projects/FavoriteButton'
 import { Pagination } from '@/components/projects/Pagination'
+import { ProjectCoverImage } from '@/components/projects/ProjectCoverImage'
 import { SemesterAwardsSection } from '@/components/projects/SemesterAwardsSection'
 import { SelectDropdown } from '@/components/ui/SelectDropdown'
+import type { ProjectImage } from '@/domain/enterprise/entities/project'
 import type { Role } from '@/domain/enterprise/entities/role'
 import { formatPersonName } from '@/libs/initials'
 import { usePageSize } from '@/libs/usePageSize'
@@ -257,7 +259,15 @@ function SectionHeading({
   )
 }
 
-function DashboardThumbnail({ label }: { label: string }) {
+function DashboardThumbnail({ label, image }: { label: string; image?: ProjectImage }) {
+  if (image) {
+    return (
+      <div className="relative h-[94px] w-[124px] shrink-0 overflow-hidden rounded-md border border-slate-300 bg-slate-100 sm:h-[104px] sm:w-[140px]">
+        <ProjectCoverImage image={image} />
+      </div>
+    )
+  }
+
   return (
     <div
       className="h-[94px] w-[124px] shrink-0 overflow-hidden rounded-md border border-slate-300 bg-slate-300 p-1.5 sm:h-[104px] sm:w-[140px]"
@@ -323,7 +333,7 @@ function DashboardProjectCard({
           : 'border-border bg-white'
       }`}
     >
-      <DashboardThumbnail label={project.title} />
+      <DashboardThumbnail label={project.title} image={project.publicDetails?.images?.[0]} />
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 py-0.5">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[0.625rem] font-medium text-text-secondary sm:text-[0.6875rem]">

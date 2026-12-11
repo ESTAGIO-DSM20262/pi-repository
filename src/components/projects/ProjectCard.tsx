@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ListedProject } from '@/application/projects/list-projects'
 import { getProjectAdvisors } from '@/domain/enterprise/entities/project-advisors'
 import { FavoriteButton } from './FavoriteButton'
+import { ProjectCoverImage } from './ProjectCoverImage'
 
 const TONE = {
   blue: 'bg-blue-50',
@@ -32,6 +33,7 @@ export function ProjectCard({
   const advisorText =
     advisors.length > 1 ? `${p.advisor.name} +${advisors.length - 1}` : p.advisor.name
   const inactive = p.active === false
+  const coverImage = p.publicDetails?.images?.[0]
   const chips = [...new Set([...p.languages, ...p.stack])].slice(0, 4)
   const showFavorite = isAuthenticated && p.status === 'publicado' && Boolean(onToggleFavorite)
 
@@ -55,10 +57,16 @@ export function ProjectCard({
           inactive ? 'opacity-50 grayscale' : ''
         }`}
       >
-        <i className={`fi ${p.cover.icon} flex text-3xl text-slate-700`} aria-hidden="true" />
-        <span className="px-3 text-center text-xs font-semibold text-slate-600">
-          {p.cover.label}
-        </span>
+        {coverImage ? (
+          <ProjectCoverImage image={coverImage} />
+        ) : (
+          <>
+            <i className={`fi ${p.cover.icon} flex text-3xl text-slate-700`} aria-hidden="true" />
+            <span className="px-3 text-center text-xs font-semibold text-slate-600">
+              {p.cover.label}
+            </span>
+          </>
+        )}
 
         {(p.bestOfSemester || p.verified) && (
           <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
