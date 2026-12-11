@@ -79,7 +79,7 @@ export function ProjectCard({
               <span className="flex flex-col leading-none">
                 <span className="text-xs font-bold">Melhor PI</span>{' '}
                 <span className="mt-[0.3125rem] text-[0.625rem] font-medium">
-                  Período {p.cycle}
+                  {p.semester}º sem - {p.cycle}
                 </span>
               </span>
             </span>

@@ -475,8 +475,8 @@ export function ProjectPublicView({
           )}
           {project.bestOfSemester && (
             <span className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-1 text-[0.625rem] font-bold text-white sm:text-[0.6875rem]">
-              <i className="fi fi-rr-trophy flex" aria-hidden="true" /> Melhor PI de {project.cycle}{' '}
-              · {project.semester}º semestre
+              <i className="fi fi-rr-trophy flex" aria-hidden="true" /> Melhor PI do{' '}
+              {project.semester}º semestre - {project.cycle}
             </span>
           )}
           {project.verified && (
