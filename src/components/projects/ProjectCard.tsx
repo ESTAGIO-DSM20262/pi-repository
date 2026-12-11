@@ -98,7 +98,7 @@ export function ProjectCard({
             {advisorLabel}: {advisorText}
           </span>
         </div>
-        <h3 className="mt-2 line-clamp-3 text-base font-semibold sm:text-lg leading-snug text-slate-900">
+        <h3 className="mt-2 line-clamp-3 break-words text-base font-semibold sm:text-lg leading-snug text-slate-900">
           {p.title}
         </h3>
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-text-secondary">

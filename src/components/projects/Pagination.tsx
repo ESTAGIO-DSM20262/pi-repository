@@ -27,7 +27,7 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
     'inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:text-text-muted'
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="@container flex flex-wrap items-center justify-between gap-4">
       <p className="text-[0.8125rem] text-text-secondary">
         Mostrando{' '}
         <strong className="text-slate-900">
@@ -37,14 +37,15 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
       </p>
 
       {last > 1 && (
-        <nav aria-label="Paginação" className="flex items-center gap-1">
+        <nav aria-label="Paginação" className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             disabled={page === 1}
             onClick={() => onChange(page - 1)}
             className={`cursor-pointer ${nav} text-slate-700 hover:text-primary`}
           >
-            <i className="fi fi-rr-angle-small-left flex" aria-hidden="true" /> Anterior
+            <i className="fi fi-rr-angle-small-left flex" aria-hidden="true" />{' '}
+            <span className="@max-[21rem]:sr-only">Anterior</span>
           </button>
 
           {pagesToShow(page, last).map((n, i, pages) =>
@@ -75,7 +76,8 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
             onClick={() => onChange(page + 1)}
             className={`cursor-pointer ${nav} text-slate-900 hover:text-primary`}
           >
-            Próxima <i className="fi fi-rr-angle-small-right flex" aria-hidden="true" />
+            <span className="@max-[21rem]:sr-only">Próxima</span>{' '}
+            <i className="fi fi-rr-angle-small-right flex" aria-hidden="true" />
           </button>
         </nav>
       )}

@@ -153,7 +153,7 @@ function AwardCard({
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm font-bold leading-snug text-slate-900 sm:text-base">
+      <p className="mt-2 break-words text-sm font-bold leading-snug text-slate-900 sm:text-base">
         <Link
           href={`/projetos/${item.project.id}`}
           className="transition-colors hover:text-primary hover:underline"

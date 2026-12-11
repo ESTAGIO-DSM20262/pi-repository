@@ -106,9 +106,10 @@ export function SelectDropdown({
     const spaceBelow = viewportHeight - rect.bottom - padding
     const shouldOpenAbove =
       spaceBelow < Math.min(estimatedHeight, 180) && rect.top > estimatedHeight
-    const top = shouldOpenAbove
-      ? Math.max(padding, rect.top - estimatedHeight - 8)
-      : Math.min(rect.bottom + 8, viewportHeight - estimatedHeight - padding)
+    const top = Math.max(
+      padding,
+      Math.min(rect.bottom + 8, viewportHeight - estimatedHeight - padding),
+    )
     const left = Math.max(padding, Math.min(rect.left, viewportWidth - menuWidth - padding))
 
     const insideModal =
@@ -116,13 +117,19 @@ export function SelectDropdown({
       (layer === 'auto' &&
         triggerRef.current?.closest('[role="dialog"][aria-modal="true"]') != null)
 
+    const vertical = shouldOpenAbove
+      ? {
+          bottom: viewportHeight - rect.top + 8,
+          maxHeight: Math.min(320, rect.top - 8 - padding),
+        }
+      : { top, maxHeight: Math.min(320, viewportHeight - top - padding) }
+
     setMenuStyle({
       position: 'fixed',
       zIndex: insideModal ? MODAL_DROPDOWN_Z_INDEX : DEFAULT_DROPDOWN_Z_INDEX,
-      top,
       left,
       width: menuWidth,
-      maxHeight: Math.min(320, viewportHeight - padding * 2),
+      ...vertical,
     })
   }, [baseOptions.length, layer, searchable])
 

@@ -10,7 +10,7 @@ export function Footer() {
   return (
     <footer className="border-t-4 border-primary bg-secondary-hover text-white">
       <div className="mx-auto hidden max-w-[1400px] items-center justify-between gap-6 px-6 py-4 sm:flex">
-        <div className="flex items-center gap-5">
+        <div className="flex shrink-0 items-center gap-5">
           <Image
             src="/brand/fatec-itaquera-br.png"
             alt="Fatec Itaquera — Prof. Miguel Reale"

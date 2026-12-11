@@ -1068,7 +1068,11 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
   rota ou ao ampliar a tela para `sm`, bloqueia a rolagem de fundo e devolve o foco ao botão
   (`useRestoreFocus`). O fallback de carregamento no `app/layout.tsx` acompanha a altura de 64px do
   cabeçalho mobile.
-- **Listagem administrativa**: `AdminUsersSection.tsx` mostra cartões com ações acessíveis em telas menores e preserva a tabela com rolagem horizontal a partir do breakpoint `sm`.
+- **Listagem administrativa**: `AdminUsersSection.tsx` mostra cartões com ações acessíveis em telas menores e preserva a tabela com rolagem horizontal a partir do breakpoint `sm`. O e-mail quebra linha (`wrap-anywhere`) quando faltaria espaço, para a coluna Ações continuar visível a partir de 1024px.
+- **Paginação em telas estreitas**: `Pagination` usa container query; com menos de `21rem` de largura os textos "Anterior" e "Próxima" ficam só para leitores de tela (restam as setas).
+- **Altura do menu do `SelectDropdown`**: o `maxHeight` é o espaço que sobra até a borda da janela; ao abrir para cima, o menu é ancorado por `bottom`, sem cobrir o gatilho.
+- **Campos em telas de toque**: `globals.css` fixa `font-size: 1rem` em `input`, `textarea` e `select` quando `(hover: none) and (pointer: coarse)`. Abaixo de 16px o Safari do iPhone amplia a página ao focar o campo e não volta sozinho. Não use `maximum-scale` no viewport para isso, pois bloqueia o zoom do usuário.
+- **Textos sem espaço**: títulos de projeto, resumos de auditoria e afins usam `break-words` para não estourar o cartão.
 - **Filtros do catálogo**: tecnologias selecionadas usam o fundo `bg-primary` e texto branco, seguindo a mesma cor ativa dos demais filtros.
 - **Arrastar para fechar**: `useSwipeToClose` (`src/libs/useSwipeToClose.ts`) fecha as folhas inferiores no celular. Dentro da área rolável (`scrollRef`) o gesto só começa quando ela está no topo; no cabeçalho e no rodapé da folha vale sempre.
 

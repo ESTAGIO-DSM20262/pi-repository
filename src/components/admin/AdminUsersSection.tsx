@@ -436,7 +436,7 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
         aria-label="Lista de usuários"
         className="hidden overflow-x-auto rounded-lg border border-border-light sm:block"
       >
-        <table className="w-full min-w-[900px] border-collapse text-left text-xs">
+        <table className="w-full min-w-[880px] border-collapse text-left text-xs">
           <caption className="sr-only">Usuários cadastrados no Acervo Acadêmico</caption>
           <thead className="bg-surface-secondary text-[0.625rem] font-bold uppercase tracking-wide text-slate-800">
             <tr>
@@ -487,7 +487,9 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
                   <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                     {user.registrationNumber || '—'}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-text-secondary">{user.email}</td>
+                  <td className="px-4 py-3 text-text-secondary wrap-anywhere xl:whitespace-nowrap">
+                    {user.email}
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`rounded px-2 py-1 text-[0.625rem] font-bold ${PROFILE_STYLES[user.role]}`}

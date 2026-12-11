@@ -279,7 +279,7 @@ export function BulkTaskAssignmentSection({
                 onChange={(value) => updateFilter('semester', value)}
               />
             </div>
-            <div className="lg:w-[150px]">
+            <div className="lg:w-[170px]">
               <SelectDropdown
                 value={filters.cycle}
                 ariaLabel="Filtrar por período letivo"
@@ -389,7 +389,7 @@ export function BulkTaskAssignmentSection({
                         className="mt-1 h-4 w-4 shrink-0 accent-primary"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold leading-snug text-slate-900">
+                        <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
                           {project.title}
                         </span>
                         <span className="mt-0.5 block text-[0.6875rem] text-text-secondary">

@@ -77,7 +77,7 @@ function EventDetails({ event }: { event: UserAuditEvent }) {
           <span className="font-semibold text-slate-900">{fact.label}:</span> {fact.value}
         </p>
       ))}
-      {note && <p className="text-text-secondary">{note}</p>}
+      {note && <p className="break-words text-text-secondary">{note}</p>}
     </div>
   )
 }
@@ -221,7 +221,9 @@ export function UserHistoryModal({
                         {formatDate(event.createdAt)}
                       </time>
                     </div>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">{event.summary}</p>
+                    <p className="mt-2 break-words text-sm font-semibold text-slate-900">
+                      {event.summary}
+                    </p>
                     <p className="mt-0.5 text-xs text-text-secondary">
                       Feito por{' '}
                       <span className="font-medium text-slate-700">{event.actorName}</span>
