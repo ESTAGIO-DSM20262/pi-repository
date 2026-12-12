@@ -37,9 +37,6 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const origin = request.headers.get('origin')
-    if (origin && origin !== new URL(request.url).origin)
-      return json({ error: 'Origem não permitida.' }, 403)
     const viewer = await resolveProjectViewer(request)
     if (!viewer) return json({ error: 'É necessário entrar no sistema.' }, 401)
     const parsed = selectionSchema.safeParse(await request.json().catch(() => null))
