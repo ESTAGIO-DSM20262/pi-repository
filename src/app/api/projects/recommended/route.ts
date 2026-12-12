@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/db'
 import { projectImages, projects, semesterAwards } from '@/db/schema'
 import { groupProjectImages } from '@/infrastructure/projects/project-image-rows'
+import { buildPublicUrl } from '@/libs/public-url'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -62,7 +63,11 @@ export async function GET(request: Request) {
     const data = rows.map((row) => ({
       ...row,
       images: images.get(row.id) ?? [],
-      projectUrl: new URL(`/projetos/${encodeURIComponent(row.id)}`, request.url).toString(),
+      projectUrl: buildPublicUrl(
+        `/projetos/${encodeURIComponent(row.id)}`,
+        request.url,
+        process.env.BETTER_AUTH_URL,
+      ),
     }))
 
     return NextResponse.json(data, { headers: { ...corsHeaders, ...cacheHeaders } })
