@@ -40,6 +40,8 @@ export function ProjectCard({
   const inactive = p.active === false
   const coverImage = p.publicDetails?.images?.[0]
   const chips = [...new Set([...p.languages, ...p.stack])].slice(0, 4)
+  const centerIndicated = p.bestOfSemester === true && p.verified
+  const statusPlacement = centerIndicated ? 'justify-self-end' : 'ml-auto'
   const showFavorite = isAuthenticated && p.status === 'publicado' && Boolean(onToggleFavorite)
 
   return (
@@ -68,12 +70,16 @@ export function ProjectCard({
       </div>
 
       <div className="@container border-y border-border-light px-4 py-2 max-[359px]:px-3">
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-1.5">
+        <div
+          className={`min-h-11 items-center gap-1.5 @max-[18.5rem]:gap-1 ${
+            centerIndicated ? 'grid grid-cols-[auto_1fr_auto]' : 'flex flex-wrap justify-between'
+          }`}
+        >
           {p.bestOfSemester && (
             <span
               className={`inline-flex h-10 items-center gap-2.5 whitespace-nowrap rounded-md bg-secondary px-3 text-white @max-[18.5rem]:gap-2 @max-[18.5rem]:px-2 ${
-                inactive ? 'opacity-70 grayscale' : ''
-              }`}
+                centerIndicated ? 'justify-self-start' : ''
+              } ${inactive ? 'opacity-70 grayscale' : ''}`}
             >
               <i className="fi fi-rr-trophy flex text-base" aria-hidden="true" />
               <span className="flex flex-col leading-none">
@@ -87,25 +93,29 @@ export function ProjectCard({
           {p.verified && (
             <span
               className={`${TAG} border border-accent bg-accent-light text-secondary-hover ${
-                inactive ? 'opacity-70 grayscale' : ''
-              }`}
+                centerIndicated ? 'justify-self-center' : ''
+              } ${inactive ? 'opacity-70 grayscale' : ''}`}
             >
               <i className={`fi fi-rr-check-circle text-primary ${TAG_ICON}`} aria-hidden="true" />
               PI Indicado
             </span>
           )}
           {inactive ? (
-            <span className={`${TAG} ml-auto border border-slate-300 bg-slate-100 text-slate-700`}>
+            <span
+              className={`${TAG} ${statusPlacement} border border-slate-300 bg-slate-100 text-slate-700`}
+            >
               <i className={`fi fi-rr-eye-crossed ${TAG_ICON}`} aria-hidden="true" />
               Desativado
             </span>
           ) : p.status === 'publicado' ? (
-            <span className={`${TAG} ml-auto bg-primary text-white`}>
+            <span className={`${TAG} ${statusPlacement} bg-primary text-white`}>
               <i className={`fi fi-rr-flag ${TAG_ICON}`} aria-hidden="true" />
               Concluído
             </span>
           ) : p.status === 'em_andamento' ? (
-            <span className={`${TAG} ml-auto border border-amber-200 bg-amber-100 text-amber-900`}>
+            <span
+              className={`${TAG} ${statusPlacement} border border-amber-200 bg-amber-100 text-amber-900`}
+            >
               <i className={`fi fi-rr-clock ${TAG_ICON}`} aria-hidden="true" />
               Em andamento
             </span>

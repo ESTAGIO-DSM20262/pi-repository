@@ -24,7 +24,7 @@ import { SearchBar } from './SearchBar'
 const PAGE_SIZE = 6
 const GRID = 'grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3'
 
-function Hero({ total, verified }: { total: number; verified: number }) {
+function Hero({ total, verified, best }: { total: number; verified: number; best: number }) {
   return (
     <section className="relative isolate flex flex-col gap-6 overflow-hidden rounded-xl border border-border bg-surface py-5 pl-6 pr-4 shadow-sm sm:py-8 sm:pl-10 sm:pr-8 md:flex-row md:items-center md:justify-between">
       <span className="absolute inset-y-0 left-0 w-2 bg-primary" aria-hidden="true" />
@@ -52,19 +52,27 @@ function Hero({ total, verified }: { total: number; verified: number }) {
       </div>
 
       <dl className="flex w-full shrink-0 divide-x divide-border rounded-lg border border-border bg-surface-secondary md:w-auto md:self-center">
-        <div className="flex-1 px-4 py-2.5 text-center sm:px-6 sm:py-3 md:flex-none">
+        <div className="flex flex-1 flex-col justify-center px-2.5 py-2.5 text-center sm:px-6 sm:py-3 md:flex-none">
           <dd className="text-xl sm:text-2xl font-bold text-slate-900">{total}</dd>
           <dt className="mt-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-600">
             PIs no acervo
           </dt>
         </div>
-        <div className="flex-1 bg-accent-light px-4 py-2.5 text-center sm:px-6 sm:py-3 md:flex-none">
+        <div className="flex flex-1 flex-col justify-center bg-accent-light px-2.5 py-2.5 text-center sm:px-6 sm:py-3 md:flex-none">
           <dd className="flex items-center justify-center gap-1.5 text-xl sm:text-2xl font-bold text-secondary-hover">
             {verified}{' '}
             <i className="fi fi-rr-check-circle flex text-base text-primary" aria-hidden="true" />
           </dd>
           <dt className="mt-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-secondary-hover">
             Indicados
+          </dt>
+        </div>
+        <div className="flex flex-1 flex-col justify-center rounded-r-[inherit] bg-secondary px-2.5 py-2.5 text-center text-white sm:px-6 sm:py-3 md:flex-none">
+          <dd className="flex items-center justify-center gap-1.5 text-xl font-bold sm:text-2xl">
+            {best} <i className="fi fi-rr-trophy flex text-base" aria-hidden="true" />
+          </dd>
+          <dt className="mt-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider">
+            Melhores PIs
           </dt>
         </div>
       </dl>
@@ -166,7 +174,11 @@ export function ProjectsExplorer({
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-6 sm:px-6">
-      <Hero total={projects.length} verified={projects.filter((p) => p.verified).length} />
+      <Hero
+        total={projects.length}
+        verified={projects.filter((p) => p.verified).length}
+        best={projects.filter((p) => p.bestOfSemester).length}
+      />
 
       <SearchBar value={filters.query} onSearch={(query) => change({ query })} />
 
