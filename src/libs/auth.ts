@@ -43,6 +43,8 @@ const socialProviders =
       }
     : undefined
 
+const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -72,6 +74,11 @@ export const auth = betterAuth({
   },
 
   socialProviders,
+
+  session: {
+    expiresIn: SESSION_MAX_AGE_SECONDS,
+    updateAge: SESSION_MAX_AGE_SECONDS,
+  },
 
   rateLimit: {
     customRules: {
