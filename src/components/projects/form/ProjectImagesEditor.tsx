@@ -119,8 +119,7 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
           {isUploading ? 'Enviando imagens…' : 'Selecionar imagens do projeto'}
         </span>
         <span className="text-xs text-text-secondary">
-          PNG, JPG ou WEBP · até {megabytes(limits.maxBytes)} cada · até {limits.maxFiles} imagens ·
-          lado mínimo de {limits.minSidePx}px
+          PNG, JPG ou WEBP · até {megabytes(limits.maxBytes)} cada · até {limits.maxFiles} imagens
         </span>
         {!uploadEnabled && (
           <span className="mt-1 rounded-full bg-slate-200 px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-slate-700">

@@ -620,8 +620,8 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
 - **Documentos anexados:** a opção foi removida do cadastro, da edição, do modelo
   (`ProjectAttachment`) e da página do projeto.
 - **Imagens (disco local do servidor):** limites em `PROJECT_IMAGE_LIMITS`
-  (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou WEBP, até 5 MB, até 3 imagens, lado
-  entre 320 px e 6000 px; `validateProjectImage` é pura e testada. `ProjectImagesEditor` valida no
+  (`domain/enterprise/entities/project-images.ts`): PNG, JPG ou WEBP, até 5 MB, até 3 imagens, maior
+  lado de até 6000 px (sem lado mínimo, para aceitar capturas mobile estreitas); `validateProjectImage` é pura e testada. `ProjectImagesEditor` valida no
   navegador e envia cada arquivo com `uploadProjectImage` (`presentation/projects/project-image-upload.ts`)
   para `POST /api/projects/images` (`multipart/form-data`, campo `file`; só professor e
   administrador ativos). No servidor, `UploadProjectImageUseCase`

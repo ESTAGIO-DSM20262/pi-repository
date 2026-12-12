@@ -35,7 +35,7 @@ describe('validateProjectImage', () => {
   })
 
   it('valida as dimensões quando elas são conhecidas', () => {
-    expect(validateProjectImage({ ...ok, width: 200, height: 900 }).isLeft()).toBe(true)
+    expect(validateProjectImage({ ...ok, width: 200, height: 900 }).isRight()).toBe(true)
     expect(validateProjectImage({ ...ok, width: 7000, height: 800 }).isLeft()).toBe(true)
     expect(validateProjectImage({ name: 'a.png', size: 10, type: 'image/png' }).isRight()).toBe(
       true,

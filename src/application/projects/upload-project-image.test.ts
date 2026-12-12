@@ -68,11 +68,16 @@ describe('UploadProjectImageUseCase', () => {
     expect(result.isLeft() && result.value.status).toBe(503)
   })
 
-  it('recusa imagem pequena demais, grande demais ou com conteúdo diferente do tipo', async () => {
+  it('aceita imagem estreita e recusa a grande demais ou com conteúdo diferente do tipo', async () => {
     const { storage, useCase } = setup()
-    const small = await useCase.execute({
+    const narrow = await useCase.execute({
       sessionUserId: 'prof',
       file: { ...validFile, bytes: png(200, 720) },
+    })
+    expect(narrow.isRight()).toBe(true)
+    const tooLarge = await useCase.execute({
+      sessionUserId: 'prof',
+      file: { ...validFile, bytes: png(7000, 720) },
     })
     const heavy = await useCase.execute({
       sessionUserId: 'prof',
@@ -87,10 +92,10 @@ describe('UploadProjectImageUseCase', () => {
       file: { ...validFile, bytes: new TextEncoder().encode('<script>alert(1)</script>') },
     })
 
-    for (const result of [small, heavy, disguised, notImage]) {
+    for (const result of [tooLarge, heavy, disguised, notImage]) {
       expect(result.isLeft() && result.value.status).toBe(400)
     }
-    expect(storage.uploads).toHaveLength(0)
+    expect(storage.uploads).toHaveLength(1)
   })
 
   it('devolve 502 quando o envio ao armazenamento falha', async () => {

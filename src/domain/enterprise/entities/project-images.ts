@@ -4,7 +4,6 @@ import type { ProjectImageOrientation } from './project'
 export const PROJECT_IMAGE_LIMITS = {
   maxBytes: 5 * 1024 * 1024,
   maxFiles: 3,
-  minSidePx: 320,
   maxSidePx: 6000,
   maxTitleLength: 80,
   mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
@@ -61,13 +60,6 @@ export function validateProjectImage(
     )
   }
   if (file.width !== undefined && file.height !== undefined) {
-    if (Math.min(file.width, file.height) < limits.minSidePx) {
-      return left(
-        new ProjectImageRejection(
-          `A menor lateral da imagem deve ter ao menos ${limits.minSidePx} px.`,
-        ),
-      )
-    }
     if (Math.max(file.width, file.height) > limits.maxSidePx) {
       return left(
         new ProjectImageRejection(
