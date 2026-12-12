@@ -304,7 +304,7 @@ export function Header() {
   )
 
   return (
-    <header className="relative z-30 border-b border-border bg-white">
+    <header className="relative z-30 border-b border-border bg-white max-sm:has-[[data-notification-drawer]]:z-[65]">
       <div className="flex h-1" aria-hidden="true">
         <span className="flex-1 bg-primary" />
         <span className="w-1/4 bg-secondary sm:w-1/5" />
@@ -343,8 +343,8 @@ export function Header() {
               height={450}
               className="h-9 w-auto shrink-0 sm:h-13"
             />
-            <span className="hidden h-10 w-px bg-border md:block" aria-hidden="true" />
-            <span className="hidden min-w-0 leading-none md:block">
+            <span className="hidden h-10 w-px bg-border lg:block" aria-hidden="true" />
+            <span className="hidden min-w-0 leading-none lg:block">
               <span className="block font-slab text-base font-medium text-foreground">
                 Acervo Acadêmico
               </span>

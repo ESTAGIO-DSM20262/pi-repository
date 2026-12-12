@@ -205,3 +205,10 @@ html[data-a11y-theme="dark"] .text-secondary-hover,
 html[data-a11y-theme="dark"] .hover\:text-secondary-hover:hover {
   color: var(--accent);
 }
+
+@media (max-width: 639px) {
+  body[style*="overflow: hidden"] [vw],
+  body[style*="overflow: hidden"] #vlibras-access-wrapper {
+    display: none;
+  }
+}

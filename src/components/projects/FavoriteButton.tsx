@@ -115,7 +115,7 @@ export function FavoriteButton({
           key={`${animationKey}-notice`}
           role="status"
           aria-live="polite"
-          className="acervo-favorite-toast absolute right-0 bottom-[calc(100%+8px)] z-50 w-max max-w-[min(280px,80vw)] rounded-lg border border-border bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-lg"
+          className="acervo-favorite-toast absolute right-0 bottom-[calc(100%+8px)] z-50 w-max max-w-[min(280px,80vw)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-sm:mx-auto max-sm:w-fit max-sm:max-w-none max-sm:text-center rounded-lg border border-border bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-lg"
         >
           <span className="mr-1.5 text-primary" aria-hidden="true">
             {notice.startsWith('Projeto adicionado')

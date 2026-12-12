@@ -266,6 +266,7 @@ export function NotificationCenter() {
           <section
             id={panelId}
             aria-label="Notificações"
+            data-notification-drawer=""
             className="fixed inset-y-0 right-0 z-[80] flex w-[min(320px,calc(100vw-2.5rem))] flex-col overflow-hidden border-l border-border bg-white shadow-lg max-sm:animate-in max-sm:slide-in-from-right max-sm:duration-200 max-sm:pb-[env(safe-area-inset-bottom)] motion-reduce:animate-none sm:absolute sm:inset-y-auto sm:bottom-auto sm:right-0 sm:top-[calc(100%+10px)] sm:z-50 sm:w-[380px] sm:rounded-xl sm:border sm:animate-in sm:fade-in sm:slide-in-from-top-1 sm:duration-150"
           >
             <div className="flex items-center justify-between gap-3 border-b border-border-light bg-surface-secondary/70 px-4 py-3">

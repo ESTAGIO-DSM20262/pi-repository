@@ -1108,6 +1108,9 @@ Como o sistema já era orientado a tokens, a repaginação concentra-se em `src/
 - **Contadores da home**: o `Hero` de `ProjectsExplorer` mostra três contadores no mesmo padrão: "PIs no acervo", "Indicados" (azul claro) e "Melhores PIs" (`bg-secondary`, texto branco e troféu, as cores da etiqueta Melhor PI), este último com a contagem de projetos com `bestOfSemester`. No celular os três dividem a largura e os rótulos quebram em duas linhas.
 - **Busca da home**: filtra a cada tecla (`SearchBar` é controlado pelo filtro, sem rascunho); o botão "Buscar" só fecha o teclado do celular. Um termo só com espaços não cria etiqueta de busca.
 - **Filtros do catálogo**: tecnologias selecionadas usam o fundo `bg-primary` e texto branco, seguindo a mesma cor ativa dos demais filtros.
+- **Camadas sobre os botões flutuantes (celular, abaixo de 640px)**: com rolagem de fundo travada (`body` com `overflow: hidden`, usado por modais, gavetas e folhas) o botão do VLibras é escondido (`accessibility.css`), e o botão de acessibilidade fica invisível enquanto o próprio painel está aberto, para não cobrir o conteúdo. A gaveta de notificações vive dentro do `Header`, então o cabeçalho sobe de camada (`has-[[data-notification-drawer]]`) enquanto ela está aberta.
+- **Aviso de favorito**: a partir de 640px fica acima do botão; abaixo disso é fixo e centralizado perto do rodapé, para nunca sair da tela qualquer que seja a posição do botão.
+- **Título no cabeçalho**: "Acervo Acadêmico" ao lado do logo da Fatec aparece a partir de 1024px; entre 768px e 1023px o menu não deixa espaço e o texto quebrava para fora da barra.
 - **Arrastar para fechar**: `useSwipeToClose` (`src/libs/useSwipeToClose.ts`) fecha as folhas inferiores no celular. Dentro da área rolável (`scrollRef`) o gesto só começa quando ela está no topo; no cabeçalho e no rodapé da folha vale sempre.
 
 ## Tela "Como funciona" (`/como-funciona`)

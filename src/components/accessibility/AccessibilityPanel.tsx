@@ -323,7 +323,9 @@ export function AccessibilityPanel() {
             ? `Abrir painel de acessibilidade (${activeCount} configurações ativas)`
             : 'Abrir painel de acessibilidade'
         }
-        className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-lg transition hover:bg-primary-hover motion-reduce:transition-none"
+        className={`pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-lg transition hover:bg-primary-hover motion-reduce:transition-none ${
+          open ? 'max-sm:pointer-events-none max-sm:opacity-0' : ''
+        }`}
       >
         <AccessibilityIcon className="h-7 w-7" />
         {activeCount > 0 && (
