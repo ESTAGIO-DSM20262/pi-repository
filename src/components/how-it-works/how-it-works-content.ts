@@ -205,7 +205,7 @@ export const PERMISSION_MATRIX: MatrixGroup[] = [
           visitor: no(),
           student: no(),
           professor: yes('Orientadores do projeto'),
-          admin: no('Só os orientadores indicam'),
+          admin: yes('Como secretaria, com os critérios que escolher'),
         },
       },
       {
@@ -387,7 +387,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
       {
         icon: 'fi-rr-shield-check',
         title: 'Indicar PIs',
-        text: 'Marque os critérios que fazem de um projeto concluído uma referência. O selo Indicado só aparece quando todos os orientadores indicam. Você pode atualizar ou remover a sua indicação.',
+        text: 'Marque os critérios que fazem de um projeto concluído uma referência. O selo Indicado aparece quando todos os orientadores indicam. Você pode atualizar ou remover a sua indicação.',
         where: 'Painel de indicação na página do projeto',
       },
       {
@@ -467,7 +467,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
       {
         icon: 'fi-rr-edit',
         title: 'Cadastrar e editar qualquer projeto',
-        text: 'Cadastre projetos em nome de um professor orientador e edite todas as informações de qualquer projeto: dados, equipe, tecnologias, links, imagens e orientadores, inclusive o principal. Só a indicação do projeto fica com os orientadores.',
+        text: 'Cadastre projetos em nome de um professor orientador e edite todas as informações de qualquer projeto: dados, equipe, tecnologias, links, imagens e orientadores, inclusive o principal. Você também pode indicar projetos concluídos como secretaria, escolhendo os critérios de cada um. Aparece só "indicado pela secretaria", sem o seu nome, e vale como indicação do projeto, sem depender dos orientadores.',
         where: 'Novo projeto e página do projeto',
       },
       {
@@ -514,7 +514,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
       'Mantenha o acervo organizado, desativando o que não deve aparecer publicamente, e escolha o Melhor PI de cada semestre.',
     ],
     limits: [
-      'A indicação de PIs como referência técnica é feita só pelos professores orientadores.',
+      'A sua indicação aparece como indicação da secretaria, sem o seu nome. Ela soma aos critérios do Melhor PI, mas não substitui a escolha do orientador principal.',
       'Na lista de usuários, você não desativa a própria conta nem altera o seu próprio perfil ou e-mail. Peça a outro administrador.',
     ],
   },

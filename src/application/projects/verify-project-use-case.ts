@@ -53,7 +53,7 @@ export class VerifyProjectUseCase
     if (!canVerifyProject(project, viewer)) {
       return left(
         new ProjectOperationError(
-          'Somente os professores orientadores podem indicar este projeto.',
+          'Somente os professores orientadores e a secretaria podem indicar este projeto.',
           403,
         ),
       )
@@ -71,7 +71,7 @@ export class VerifyProjectUseCase
       verifierUserId: viewer.id,
       verifierEmail: viewer.email.trim().toLowerCase(),
       verifierName: viewer.name,
-      verifierRole: 'professor',
+      verifierRole: viewer.role === 'admin' ? 'admin' : 'professor',
       criteria,
       verifiedAt: this.now().toISOString(),
     }

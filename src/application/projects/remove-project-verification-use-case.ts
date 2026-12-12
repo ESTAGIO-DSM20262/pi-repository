@@ -39,7 +39,7 @@ export class RemoveProjectVerificationUseCase
     if (!canVerifyProject(project, viewer)) {
       return left(
         new ProjectOperationError(
-          'Somente os professores orientadores podem remover a indicação deste projeto.',
+          'Somente os professores orientadores e a secretaria podem remover a indicação deste projeto.',
           403,
         ),
       )

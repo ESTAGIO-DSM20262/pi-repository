@@ -129,7 +129,7 @@ describe('canVerifyProject', () => {
 
     expect(canVerifyProject(done, principal)).toBe(true)
     expect(canVerifyProject(done, satellite)).toBe(true)
-    expect(canVerifyProject(done, admin)).toBe(false)
+    expect(canVerifyProject(done, admin)).toBe(true)
     expect(canVerifyProject(done, outsider)).toBe(false)
     expect(canVerifyProject(done, member)).toBe(false)
   })

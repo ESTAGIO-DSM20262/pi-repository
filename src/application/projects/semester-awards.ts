@@ -20,8 +20,9 @@ export function awardCriteria(project: Project, records: ProjectVerificationReco
     records
       .filter(
         (record) =>
-          record.verifierRole === 'professor' &&
-          advisors.has(record.verifierEmail.trim().toLowerCase()),
+          record.verifierRole === 'admin' ||
+          (record.verifierRole === 'professor' &&
+            advisors.has(record.verifierEmail.trim().toLowerCase())),
       )
       .flatMap((record) => record.criteria),
   )

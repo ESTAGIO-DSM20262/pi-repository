@@ -25,6 +25,12 @@ const outsider: ProjectViewer = {
   name: 'Prof. X',
   role: 'professor',
 }
+const admin: ProjectViewer = {
+  id: 'u-adm',
+  email: 'adm@cps.sp.gov.br',
+  name: 'Administração',
+  role: 'admin',
+}
 const student: ProjectViewer = {
   id: 'u-s',
   email: 'aluno@aluno.cps.sp.gov.br',
@@ -61,7 +67,7 @@ async function setup(project: Project = makeProject()) {
   const remove = new RemoveProjectVerificationUseCase(reader, verifications)
   await verify.execute({ viewer: ana, projectId: 'p-1', body: { criteria: ['source_code'] } })
   await verify.execute({ viewer: caio, projectId: 'p-1', body: { criteria: ['documentation'] } })
-  return { verifications, remove }
+  return { verifications, remove, verify }
 }
 
 describe('RemoveProjectVerificationUseCase', () => {
@@ -109,6 +115,24 @@ describe('RemoveProjectVerificationUseCase', () => {
       if (result.isLeft()) expect(result.value.status).toBe(403)
     }
     expect(await verifications.findByProject('p-1')).toHaveLength(2)
+  })
+
+  it('a secretaria remove só a própria indicação e o projeto volta ao quórum dos orientadores', async () => {
+    const { verifications, remove, verify } = await setup()
+    await remove.execute({ viewer: ana, projectId: 'p-1' })
+    await verify.execute({ viewer: admin, projectId: 'p-1', body: { criteria: ['interface'] } })
+    expect(verifications.verifiedFlags.get('p-1')).toBe(true)
+
+    const result = await remove.execute({ viewer: admin, projectId: 'p-1' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) {
+      expect(result.value.summary.secretariat.verified).toBe(false)
+      expect(result.value.summary.complete).toBe(false)
+    }
+    expect(verifications.verifiedFlags.get('p-1')).toBe(false)
+    const stored = await verifications.findByProject('p-1')
+    expect(stored.map((item) => item.verifierUserId)).toEqual([caio.id])
   })
 
   it('devolve 404 para projeto inexistente', async () => {

@@ -16,19 +16,27 @@ function recomputeVerified(tx: DbTransaction, projectId: string) {
   return tx
     .update(projects)
     .set({
-      verified: sql`${projects.status} = 'publicado' AND NOT EXISTS (
-        SELECT 1
-        FROM (
-          SELECT lower(${projects.advisorEmail}) AS email
-          UNION
-          SELECT lower(advisor ->> 'email') FROM jsonb_array_elements(${projects.coAdvisors}) AS advisor
-        ) AS project_advisors
-        WHERE NOT EXISTS (
+      verified: sql`${projects.status} = 'publicado' AND (
+        EXISTS (
           SELECT 1
           FROM ${projectVerifications}
           WHERE ${projectVerifications.projectId} = ${projects.id}
-            AND ${projectVerifications.verifierRole} = 'professor'
-            AND lower(${projectVerifications.verifierEmail}) = project_advisors.email
+            AND ${projectVerifications.verifierRole} = 'admin'
+        )
+        OR NOT EXISTS (
+          SELECT 1
+          FROM (
+            SELECT lower(${projects.advisorEmail}) AS email
+            UNION
+            SELECT lower(advisor ->> 'email') FROM jsonb_array_elements(${projects.coAdvisors}) AS advisor
+          ) AS project_advisors
+          WHERE NOT EXISTS (
+            SELECT 1
+            FROM ${projectVerifications}
+            WHERE ${projectVerifications.projectId} = ${projects.id}
+              AND ${projectVerifications.verifierRole} = 'professor'
+              AND lower(${projectVerifications.verifierEmail}) = project_advisors.email
+          )
         )
       )`,
     })

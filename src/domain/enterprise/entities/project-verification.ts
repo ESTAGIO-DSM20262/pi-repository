@@ -70,10 +70,18 @@ export interface VerificationCriterionSummary {
   unanimous: boolean
 }
 
+export interface SecretariatVerification {
+  verified: boolean
+  verifiedAt: string | null
+  criteria: VerificationCriterionId[]
+}
+
 export interface ProjectVerificationSummary {
   advisors: VerificationAdvisorStatus[]
   verifiedCount: number
   requiredCount: number
+  advisorsComplete: boolean
+  secretariat: SecretariatVerification
   complete: boolean
   criteria: VerificationCriterionSummary[]
 }
@@ -115,7 +123,18 @@ export function buildVerificationSummary(
 
   const verifiedCount = advisorStatuses.filter((advisor) => advisor.verified).length
   const requiredCount = advisorStatuses.length
-  const complete = requiredCount > 0 && verifiedCount === requiredCount
+  const advisorsComplete = requiredCount > 0 && verifiedCount === requiredCount
+
+  const secretariatRecords = records.filter((record) => record.verifierRole === 'admin')
+  const secretariat: SecretariatVerification = {
+    verified: secretariatRecords.length > 0,
+    verifiedAt:
+      secretariatRecords.map((record) => record.verifiedAt).sort((a, b) => b.localeCompare(a))[0] ??
+      null,
+    criteria: normalizeVerificationCriteria(
+      secretariatRecords.flatMap((record) => record.criteria),
+    ),
+  }
 
   const criteria = VERIFICATION_CRITERIA.map((criterion) => {
     const endorsedBy = advisorStatuses.filter((advisor) =>
@@ -133,7 +152,9 @@ export function buildVerificationSummary(
     advisors: advisorStatuses,
     verifiedCount,
     requiredCount,
-    complete,
+    advisorsComplete,
+    secretariat,
+    complete: advisorsComplete || secretariat.verified,
     criteria,
   }
 }

@@ -155,17 +155,60 @@ describe('VerifyProjectUseCase', () => {
     expect(await verifications.findByProject('p-1')).toEqual([])
   })
 
-  it('o administrador não pode indicar o projeto', async () => {
+  it('a secretaria indica sozinha e o projeto fica indicado sem os orientadores', async () => {
     const { verifications, useCase } = setup()
     const result = await useCase.execute({
       viewer: admin,
       projectId: 'p-1',
-      body: { criteria: ['final_result'] },
+      body: { criteria: ['final_result', 'documentation'] },
     })
 
-    expect(result.isLeft()).toBe(true)
-    if (result.isLeft()) expect(result.value.status).toBe(403)
-    expect(verifications.records.size).toBe(0)
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) {
+      expect(result.value.summary.complete).toBe(true)
+      expect(result.value.summary.advisorsComplete).toBe(false)
+      expect(result.value.summary.secretariat.criteria).toEqual(['documentation', 'final_result'])
+    }
+    expect(verifications.verifiedFlags.get('p-1')).toBe(true)
+    const stored = await verifications.findByProject('p-1')
+    expect(stored.map((item) => item.verifierRole)).toEqual(['admin'])
+  })
+
+  it('a secretaria exige ao menos um critério e só indica projeto concluído e ativo', async () => {
+    const { useCase } = setup()
+    const empty = await useCase.execute({ viewer: admin, projectId: 'p-1', body: { criteria: [] } })
+    expect(empty.isLeft() && empty.value.status).toBe(400)
+
+    const ongoing = setup(makeProject({ status: 'em_andamento' }))
+    const early = await ongoing.useCase.execute({
+      viewer: admin,
+      projectId: 'p-1',
+      body: { criteria: ['source_code'] },
+    })
+    expect(early.isLeft() && early.value.status).toBe(409)
+
+    const inactive = setup(makeProject({ active: false }))
+    const off = await inactive.useCase.execute({
+      viewer: admin,
+      projectId: 'p-1',
+      body: { criteria: ['source_code'] },
+    })
+    expect(off.isLeft() && off.value.status).toBe(409)
+  })
+
+  it('a indicação da secretaria convive com a dos orientadores sem apagá-la', async () => {
+    const { verifications, useCase } = setup()
+    await useCase.execute({ viewer: ana, projectId: 'p-1', body: { criteria: ['source_code'] } })
+    await useCase.execute({ viewer: admin, projectId: 'p-1', body: { criteria: ['interface'] } })
+    await useCase.execute({ viewer: caio, projectId: 'p-1', body: { criteria: ['process'] } })
+
+    const stored = await verifications.findByProject('p-1')
+    expect(stored.map((item) => item.verifierRole).sort()).toEqual([
+      'admin',
+      'professor',
+      'professor',
+    ])
+    expect(verifications.verifiedFlags.get('p-1')).toBe(true)
   })
 
   it('projeto desativado fica inacessível para professor de fora', async () => {

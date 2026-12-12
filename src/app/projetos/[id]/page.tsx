@@ -18,7 +18,10 @@ import { db } from '@/db'
 import { users } from '@/db/schema'
 import type { Project, ProjectTeamMember } from '@/domain/enterprise/entities/project'
 import { getProjectAdvisors, isProjectActive } from '@/domain/enterprise/entities/project-advisors'
-import type { ProjectVerificationSummary } from '@/domain/enterprise/entities/project-verification'
+import type {
+  ProjectVerificationSummary,
+  VerificationCriterionId,
+} from '@/domain/enterprise/entities/project-verification'
 import { findCourseAbbreviation } from '@/infrastructure/courses/course-queries'
 import { CompositeProjectRepository } from '@/infrastructure/projects/composite-project-repository'
 import { DbProjectVerificationRepository } from '@/infrastructure/projects/db-project-verification-repository'
@@ -164,10 +167,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const courseAbbreviation = await findCourseAbbreviation(project.course ?? null)
 
   let verification: ProjectVerificationSummary | null = null
+  let viewerVerification: { criteria: VerificationCriterionId[] } | null = null
   if (project.status === 'publicado') {
-    verification = await new GetProjectVerificationUseCase(
-      new DbProjectVerificationRepository(),
-    ).execute({ project })
+    const getVerification = new GetProjectVerificationUseCase(new DbProjectVerificationRepository())
+    verification = await getVerification.execute({ project })
+    const mine =
+      viewer && canVerify ? await getVerification.findViewerCriteria(project.id, viewer.id) : null
+    viewerVerification = mine ? { criteria: mine } : null
   }
 
   return (
@@ -182,7 +188,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       canManageActivation={canManageProjectActivation}
       canDelete={canDeleteInactiveProject}
       verification={verification}
-      viewerEmail={viewer?.email ?? null}
+      viewerVerification={viewerVerification}
+      viewerIsAdmin={viewer?.role === 'admin'}
       courseAbbreviation={courseAbbreviation}
     />
   )

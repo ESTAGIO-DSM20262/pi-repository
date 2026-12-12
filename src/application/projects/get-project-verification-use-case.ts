@@ -4,6 +4,7 @@ import { getProjectAdvisors } from '@/domain/enterprise/entities/project-advisor
 import {
   buildVerificationSummary,
   type ProjectVerificationSummary,
+  type VerificationCriterionId,
 } from '@/domain/enterprise/entities/project-verification'
 import type { ProjectVerificationRepository } from '@/domain/enterprise/repositories/project-verification-repository'
 
@@ -19,5 +20,11 @@ export class GetProjectVerificationUseCase
   async execute({ project }: GetProjectVerificationRequest) {
     const records = await this.verifications.findByProject(project.id)
     return buildVerificationSummary(getProjectAdvisors(project), records)
+  }
+
+  async findViewerCriteria(projectId: string, viewerUserId: string) {
+    const records = await this.verifications.findByProject(projectId)
+    const mine = records.find((record) => record.verifierUserId === viewerUserId)
+    return mine ? ([...mine.criteria] as VerificationCriterionId[]) : null
   }
 }

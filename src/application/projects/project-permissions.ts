@@ -88,7 +88,7 @@ export function canVerifyProject(
   viewer: Pick<ProjectViewer, 'role' | 'email'>,
 ) {
   if (project.status !== 'publicado' || !isProjectActive(project)) return false
-  return isAdvisorOf(project, viewer)
+  return viewer.role === 'admin' || isAdvisorOf(project, viewer)
 }
 
 export function canManageActivation(

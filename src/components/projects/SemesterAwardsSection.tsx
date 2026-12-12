@@ -71,8 +71,9 @@ function HowItWorks() {
       </summary>
       <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-text-secondary">
         <li>
-          Na página de cada projeto, os orientadores indicam quais dos {TOTAL_CRITERIA} critérios o
-          projeto atende.
+          Na página de cada projeto, os orientadores e a secretaria indicam quais dos{' '}
+          {TOTAL_CRITERIA}
+          critérios o projeto atende.
         </li>
         <li>O sistema conta quantos critérios diferentes cada projeto atende.</li>
         <li>

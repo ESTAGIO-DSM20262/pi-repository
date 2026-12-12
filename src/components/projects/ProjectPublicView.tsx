@@ -17,7 +17,10 @@ import type {
 } from '@/domain/enterprise/entities/project'
 import { getProjectAdvisors, isProjectActive } from '@/domain/enterprise/entities/project-advisors'
 import { resolveProjectLinkIcon } from '@/domain/enterprise/entities/project-details'
-import type { ProjectVerificationSummary } from '@/domain/enterprise/entities/project-verification'
+import type {
+  ProjectVerificationSummary,
+  VerificationCriterionId,
+} from '@/domain/enterprise/entities/project-verification'
 import { comparePersonNames, formatPersonName, getNameInitials } from '@/libs/initials'
 import { getSafeSocialProfileUrl } from '@/presentation/profile/social-profile-url'
 
@@ -32,7 +35,8 @@ interface ProjectPublicViewProps {
   canManageActivation?: boolean
   canDelete?: boolean
   verification?: ProjectVerificationSummary | null
-  viewerEmail?: string | null
+  viewerVerification?: { criteria: VerificationCriterionId[] } | null
+  viewerIsAdmin?: boolean
   courseAbbreviation?: string | null
 }
 
@@ -369,7 +373,8 @@ export function ProjectPublicView({
   canManageActivation = false,
   canDelete = false,
   verification = null,
-  viewerEmail = null,
+  viewerVerification = null,
+  viewerIsAdmin = false,
   courseAbbreviation = null,
 }: ProjectPublicViewProps) {
   const details = project.publicDetails
@@ -440,7 +445,8 @@ export function ProjectPublicView({
               <ProjectVerificationButton
                 projectId={project.id}
                 summary={verification}
-                viewerEmail={viewerEmail}
+                viewerVerification={viewerVerification}
+                asSecretariat={viewerIsAdmin}
               />
             )}
             {canEditProject && (

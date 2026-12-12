@@ -92,14 +92,62 @@ describe('buildVerificationSummary', () => {
     expect(summary.complete).toBe(true)
   })
 
-  it('a verificação do administrador não conta para o quórum de orientadores', () => {
+  it('a indicação da secretaria não conta para o quórum de orientadores', () => {
     const summary = buildVerificationSummary(
       [ana, caio],
       [record(ana.email, ['source_code']), record('admin@cps.sp.gov.br', ['source_code'], 'admin')],
     )
 
-    expect(summary.complete).toBe(false)
+    expect(summary.advisorsComplete).toBe(false)
     expect(summary.verifiedCount).toBe(1)
+  })
+
+  it('a indicação da secretaria sozinha deixa o projeto indicado', () => {
+    const summary = buildVerificationSummary(
+      [ana, caio],
+      [record('admin@cps.sp.gov.br', ['documentation', 'source_code'], 'admin')],
+    )
+
+    expect(summary.complete).toBe(true)
+    expect(summary.advisorsComplete).toBe(false)
+    expect(summary.secretariat).toEqual({
+      verified: true,
+      verifiedAt: '2026-10-25T12:00:00.000Z',
+      criteria: ['source_code', 'documentation'],
+    })
+    expect(summary.criteria).toEqual([])
+  })
+
+  it('une os critérios de mais de uma conta da secretaria e não expõe quem indicou', () => {
+    const summary = buildVerificationSummary(
+      [ana],
+      [
+        record('admin1@cps.sp.gov.br', ['source_code'], 'admin'),
+        record('admin2@cps.sp.gov.br', ['final_result'], 'admin'),
+      ],
+    )
+
+    expect(summary.secretariat.criteria).toEqual(['source_code', 'final_result'])
+    expect(JSON.stringify(summary)).not.toContain('admin1@cps.sp.gov.br')
+  })
+
+  it('mantém as indicações dos orientadores e da secretaria separadas quando há as duas', () => {
+    const summary = buildVerificationSummary(
+      [ana],
+      [record(ana.email, ['documentation']), record('admin@cps.sp.gov.br', ['interface'], 'admin')],
+    )
+
+    expect(summary.advisorsComplete).toBe(true)
+    expect(summary.secretariat.verified).toBe(true)
+    expect(summary.criteria.map((item) => item.id)).toEqual(['documentation'])
+    expect(summary.secretariat.criteria).toEqual(['interface'])
+  })
+
+  it('sem indicação da secretaria o resumo mostra a secretaria como não indicada', () => {
+    const summary = buildVerificationSummary([ana], [])
+
+    expect(summary.secretariat).toEqual({ verified: false, verifiedAt: null, criteria: [] })
+    expect(summary.complete).toBe(false)
   })
 
   it('ignora verificação de quem não é mais orientador do projeto', () => {

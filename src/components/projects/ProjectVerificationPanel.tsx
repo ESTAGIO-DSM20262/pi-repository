@@ -38,7 +38,8 @@ interface ProjectVerificationPanelProps {
   summary: ProjectVerificationSummary
   canVerify: boolean
   showProgress: boolean
-  viewerEmail: string | null
+  viewerVerification: { criteria: VerificationCriterionId[] } | null
+  asSecretariat: boolean
 }
 
 function formatDate(value: string) {
@@ -49,12 +50,14 @@ function VerificationDialog({
   projectId,
   initialCriteria,
   alreadyVerified,
+  asSecretariat,
   onClose,
   onSaved,
 }: {
   projectId: string
   initialCriteria: VerificationCriterionId[]
   alreadyVerified: boolean
+  asSecretariat: boolean
   onClose: () => void
   onSaved: () => void
 }) {
@@ -140,11 +143,18 @@ function VerificationDialog({
           <div className="min-w-0 flex-1">
             <p className={dialogEyebrowClass('award')}>Sistema de indicação</p>
             <h2 id={titleId} className={dialogTitleClass}>
-              {alreadyVerified ? 'Atualizar minha indicação' : 'Indicar este projeto'}
+              {asSecretariat
+                ? alreadyVerified
+                  ? 'Atualizar a indicação da secretaria'
+                  : 'Indicar este projeto pela secretaria'
+                : alreadyVerified
+                  ? 'Atualizar minha indicação'
+                  : 'Indicar este projeto'}
             </h2>
             <p className={dialogDescriptionClass}>
-              Ao indicar, você declara estar ciente de que recomenda este projeto como base de
-              informações para projetos de alunos futuros.
+              {asSecretariat
+                ? 'A indicação aparece no projeto como indicação da secretaria, sem o seu nome, e vale como indicação do projeto.'
+                : 'Ao indicar, você declara estar ciente de que recomenda este projeto como base de informações para projetos de alunos futuros.'}
             </p>
           </div>
           <button
@@ -234,7 +244,15 @@ function VerificationDialog({
   )
 }
 
-function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
+function CriteriaTags({
+  summary,
+  variant,
+  intro,
+}: {
+  summary: ProjectVerificationSummary
+  variant: 'advisors' | 'secretariat'
+  intro: string
+}) {
   const cardId = useId()
   const [openId, setOpenId] = useState<VerificationCriterionId | null>(null)
 
@@ -247,20 +265,27 @@ function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [openId])
 
-  const openCriterion = summary.criteria.find((criterion) => criterion.id === openId)
+  const items =
+    variant === 'secretariat'
+      ? VERIFICATION_CRITERIA.filter((criterion) =>
+          summary.secretariat.criteria.includes(criterion.id),
+        ).map((criterion) => ({ id: criterion.id, label: criterion.label, unanimous: true }))
+      : summary.criteria
+  const openCriterion = items.find((criterion) => criterion.id === openId)
   const definition = VERIFICATION_CRITERIA.find((criterion) => criterion.id === openId)
-  const endorsers = summary.advisors.filter((advisor) =>
-    openId ? advisor.criteria.includes(openId) : false,
-  )
+  const endorsers =
+    variant === 'secretariat'
+      ? []
+      : summary.advisors.filter((advisor) => (openId ? advisor.criteria.includes(openId) : false))
 
   return (
     <div>
       <p className="text-sm leading-relaxed text-slate-800">
-        Este projeto é indicado em:{' '}
+        {intro}{' '}
         <span className="text-xs text-text-secondary">(toque em um item para ver os detalhes)</span>
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
-        {summary.criteria.map((criterion) => {
+        {items.map((criterion) => {
           const selected = criterion.id === openId
           return (
             <li key={criterion.id}>
@@ -280,7 +305,7 @@ function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
                   aria-hidden="true"
                 />
                 {criterion.label}
-                {!criterion.unanimous && (
+                {'endorsedBy' in criterion && !criterion.unanimous && (
                   <span className="font-medium opacity-80">
                     ({criterion.endorsedBy}/{summary.requiredCount})
                   </span>
@@ -314,7 +339,11 @@ function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-slate-700">{definition.statement}</p>
           <p className="mt-2.5 text-[0.625rem] font-bold uppercase tracking-wider text-slate-500">
-            {endorsers.length > 1 ? 'Indicado pelos orientadores' : 'Indicado pelo orientador'}
+            {variant === 'secretariat'
+              ? 'Indicado pela secretaria'
+              : endorsers.length > 1
+                ? 'Indicado pelos orientadores'
+                : 'Indicado pelo orientador'}
           </p>
           <ul className="mt-1 space-y-0.5">
             {endorsers.map((advisor) => (
@@ -323,7 +352,7 @@ function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
               </li>
             ))}
           </ul>
-          {!openCriterion.unanimous && (
+          {'endorsedBy' in openCriterion && !openCriterion.unanimous && (
             <p className="mt-2 text-[0.6875rem] text-slate-600">
               {openCriterion.endorsedBy} de {summary.requiredCount} orientadores indicaram este
               critério.
@@ -337,17 +366,18 @@ function CriteriaTags({ summary }: { summary: ProjectVerificationSummary }) {
 
 export function ProjectVerificationButton({
   projectId,
-  summary,
-  viewerEmail,
-}: Pick<ProjectVerificationPanelProps, 'projectId' | 'summary' | 'viewerEmail'>) {
+  viewerVerification,
+  asSecretariat,
+}: Pick<
+  ProjectVerificationPanelProps,
+  'projectId' | 'summary' | 'viewerVerification' | 'asSecretariat'
+>) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [confirmingRemoval, setConfirmingRemoval] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [removalError, setRemovalError] = useState('')
-  const email = viewerEmail?.toLowerCase() ?? ''
-  const mine = summary.advisors.find((advisor) => advisor.email === email)
-  const alreadyVerified = mine?.verified ?? false
+  const alreadyVerified = viewerVerification !== null
 
   async function removeMine() {
     setRemoving(true)
@@ -381,7 +411,13 @@ export function ProjectVerificationButton({
         className="cursor-pointer inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent-light px-4 text-sm font-bold text-secondary-hover shadow-sm transition hover:bg-accent/20"
       >
         <i className="fi fi-rr-shield-check flex text-primary" aria-hidden="true" />
-        {alreadyVerified ? 'Atualizar indicação' : 'Indicar projeto'}
+        {asSecretariat
+          ? alreadyVerified
+            ? 'Atualizar indicação da secretaria'
+            : 'Indicar pela secretaria'
+          : alreadyVerified
+            ? 'Atualizar indicação'
+            : 'Indicar projeto'}
       </button>
       {alreadyVerified && (
         <button
@@ -393,14 +429,15 @@ export function ProjectVerificationButton({
           className="cursor-pointer inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:border-primary/40 hover:bg-primary-light"
         >
           <i className="fi fi-rr-cross-circle flex" aria-hidden="true" />
-          Remover minha indicação
+          {asSecretariat ? 'Remover indicação da secretaria' : 'Remover minha indicação'}
         </button>
       )}
       {open && (
         <VerificationDialog
           projectId={projectId}
-          initialCriteria={mine?.criteria ?? []}
+          initialCriteria={viewerVerification?.criteria ?? []}
           alreadyVerified={alreadyVerified}
+          asSecretariat={asSecretariat}
           onClose={() => setOpen(false)}
           onSaved={() => {
             setOpen(false)
@@ -410,10 +447,12 @@ export function ProjectVerificationButton({
       )}
       <ConfirmationDialog
         open={confirmingRemoval}
-        title="Remover a sua indicação?"
+        title={asSecretariat ? 'Remover a indicação da secretaria?' : 'Remover a sua indicação?'}
         description={
           removalError ||
-          'A sua indicação e os critérios que você marcou serão apagados. Se o projeto estiver indicado, ele deixa de ser indicado até que todos os orientadores indiquem de novo. Você poderá indicar outra vez depois.'
+          (asSecretariat
+            ? 'A sua indicação e os critérios que você marcou serão apagados. Se nenhuma outra indicação da secretaria existir, o projeto só volta a ser indicado quando todos os orientadores indicarem. Você poderá indicar outra vez depois.'
+            : 'A sua indicação e os critérios que você marcou serão apagados. Se o projeto estiver indicado, ele deixa de ser indicado até que todos os orientadores indiquem ou a secretaria o indique. Você poderá indicar outra vez depois.')
         }
         confirmLabel="Remover indicação"
         icon="fi-rr-cross-circle"
@@ -434,10 +473,13 @@ export function ProjectVerificationPanel({
     summary.requiredCount > 0
       ? Math.round((summary.verifiedCount / summary.requiredCount) * 100)
       : 0
-  if (!summary.complete && !showProgress) return null
+  const progressVisible = showProgress && !summary.secretariat.verified
+  if (!summary.complete && !progressVisible) return null
 
-  const hasCriteria = summary.complete && summary.criteria.length > 0
-  const hasBody = hasCriteria || showProgress
+  const hasAdvisorCriteria = summary.advisorsComplete && summary.criteria.length > 0
+  const hasSecretariatCriteria =
+    summary.secretariat.verified && summary.secretariat.criteria.length > 0
+  const hasBody = hasAdvisorCriteria || hasSecretariatCriteria || progressVisible
 
   return (
     <section
@@ -460,7 +502,8 @@ export function ProjectVerificationPanel({
           </h2>
           {!summary.complete && (
             <p className="mt-1 text-xs leading-relaxed text-slate-700">
-              O projeto só é indicado quando todos os professores orientadores indicam.
+              O projeto é indicado quando todos os professores orientadores indicam ou quando a
+              secretaria o indica.
             </p>
           )}
         </div>
@@ -468,9 +511,30 @@ export function ProjectVerificationPanel({
 
       {hasBody && (
         <div className="space-y-5 px-4 py-4 sm:px-5">
-          {hasCriteria && <CriteriaTags summary={summary} />}
+          {hasAdvisorCriteria && (
+            <CriteriaTags
+              summary={summary}
+              variant="advisors"
+              intro={
+                hasSecretariatCriteria
+                  ? 'Indicado pelos orientadores em:'
+                  : 'Este projeto é indicado em:'
+              }
+            />
+          )}
+          {hasSecretariatCriteria && (
+            <CriteriaTags
+              summary={summary}
+              variant="secretariat"
+              intro={
+                hasAdvisorCriteria
+                  ? 'Indicado pela secretaria em:'
+                  : 'Este projeto é indicado pela secretaria em:'
+              }
+            />
+          )}
 
-          {showProgress && (
+          {progressVisible && (
             <div>
               <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                 <span>
