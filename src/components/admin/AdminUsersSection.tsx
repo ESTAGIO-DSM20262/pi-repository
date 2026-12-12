@@ -7,6 +7,7 @@ import {
   PROFESSOR_REGISTRATION_MAX_LENGTH,
   STUDENT_REGISTRATION_LENGTH,
 } from '@/application/users/registration-number'
+import { ExportSpreadsheetButton } from '@/components/admin/ExportSpreadsheetButton'
 import {
   buildCourseOptions,
   formatUserCourse,
@@ -94,6 +95,8 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
   const [pendingDeactivation, setPendingDeactivation] = useState<AdminUserRecord | null>(null)
   const [pendingActivation, setPendingActivation] = useState<AdminUserRecord | null>(null)
   const [changingStatus, setChangingStatus] = useState(false)
+  const [pendingDeletion, setPendingDeletion] = useState<AdminUserRecord | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
@@ -203,6 +206,30 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
     }
   }
 
+  async function deleteUser(user: AdminUserRecord) {
+    setDeleting(true)
+    setActionError('')
+    setNotice('')
+    try {
+      const response = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: user.id }),
+      })
+      if (!response.ok)
+        throw new Error(await readError(response, 'Não foi possível excluir o usuário.'))
+      setNotice(`Usuário ${user.name} excluído definitivamente.`)
+      setPendingDeletion(null)
+      router.refresh()
+      await loadUsers()
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Falha ao excluir usuário.')
+      setPendingDeletion(null)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <section className="rounded-xl border border-border bg-white p-4 shadow-sm sm:p-6 lg:p-8">
       <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -218,12 +245,20 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
             </p>
           </div>
         </div>
-        <Link
-          href="/admin/usuarios/novo"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <i className="fi fi-rr-user-add flex text-sm" aria-hidden="true" /> Cadastrar Usuários
-        </Link>
+        <div className="flex flex-wrap items-start gap-2">
+          <ExportSpreadsheetButton
+            url="/api/admin/users/export"
+            fallbackName="usuarios-acervo.xlsx"
+            label="Exportar planilha"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-white px-4 text-xs font-semibold text-primary transition hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-70"
+          />
+          <Link
+            href="/admin/usuarios/novo"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <i className="fi fi-rr-user-add flex text-sm" aria-hidden="true" /> Cadastrar Usuários
+          </Link>
+        </div>
       </div>
 
       {notice && (
@@ -391,7 +426,9 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
                   </div>
                 )}
               </dl>
-              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border-light pt-3">
+              <div
+                className={`mt-3 grid gap-2 border-t border-border-light pt-3 ${user.active ? 'grid-cols-3' : 'grid-cols-4'}`}
+              >
                 <button
                   type="button"
                   onClick={() => openEdit(user)}
@@ -426,6 +463,18 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
                   />
                   {user.active ? 'Desativar' : 'Reativar'}
                 </button>
+                {!user.active && (
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeletion(user)}
+                    disabled={deleting || user.id === currentUserId}
+                    aria-label={`Excluir ${user.name}`}
+                    className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-secondary px-1.5 text-[0.625rem] font-semibold text-slate-700 transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <i className="fi fi-rr-trash flex text-base" aria-hidden="true" />
+                    Excluir
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -553,6 +602,18 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
                           aria-hidden="true"
                         />
                       </button>
+                      {!user.active && (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeletion(user)}
+                          disabled={deleting || user.id === currentUserId}
+                          title="Excluir usuário"
+                          aria-label={`Excluir ${user.name}`}
+                          className="cursor-pointer flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <i className="fi fi-rr-trash flex" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -800,6 +861,23 @@ export function AdminUsersSection({ currentUserId }: { currentUserId: string }) 
         onConfirm={() =>
           pendingActivation ? changeUserStatus(pendingActivation, true) : undefined
         }
+      />
+
+      <ConfirmationDialog
+        open={pendingDeletion !== null}
+        title="Excluir usuário definitivamente?"
+        description={
+          pendingDeletion
+            ? `A conta de ${pendingDeletion.name} e o histórico de ações dela serão apagados e não poderão ser recuperados. Se o usuário tiver criado projetos ou tarefas, a exclusão não será permitida e a conta deve continuar desativada.`
+            : ''
+        }
+        icon="fi-rr-trash"
+        tone="danger"
+        confirmLabel="Excluir definitivamente"
+        cancelLabel="Manter usuário"
+        pending={deleting}
+        onCancel={() => setPendingDeletion(null)}
+        onConfirm={() => (pendingDeletion ? deleteUser(pendingDeletion) : undefined)}
       />
     </section>
   )

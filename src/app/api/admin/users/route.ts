@@ -433,6 +433,43 @@ export async function POST(request: Request) {
   }
 }
 
+export async function DELETE(request: Request) {
+  const access = await requireAdmin(request)
+  if (!access.ok) return access.response
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as { id?: unknown }
+    const id = normalizedString(body.id)
+    if (!id) return jsonError('ID do usuário não informado.', 400)
+    if (id === String(access.session.user.id))
+      return jsonError('Por segurança, não é possível excluir a própria conta.', 400)
+
+    const existing = await db
+      .select({ id: users.id, active: users.active })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1)
+    if (!existing[0]) return jsonError('Usuário não encontrado.', 404)
+    if (existing[0].active)
+      return jsonError('Desative o usuário antes de excluí-lo definitivamente.', 409)
+
+    await db.delete(users).where(eq(users.id, id))
+
+    return NextResponse.json({ deleted: true }, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    const errorCode =
+      (error as { cause?: { code?: string }; code?: string })?.cause?.code ??
+      (error as { code?: string })?.code
+    if (errorCode === '23503')
+      return jsonError(
+        'Este usuário não pode ser excluído porque criou projetos, tarefas ou escolhas de melhor PI. Mantenha a conta desativada.',
+        409,
+      )
+    console.error('Falha ao excluir usuário:', error)
+    return jsonError('Não foi possível excluir o usuário.', 500)
+  }
+}
+
 export async function PATCH(request: Request) {
   const access = await requireAdmin(request)
   if (!access.ok) return access.response

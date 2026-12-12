@@ -19,6 +19,7 @@ import {
 import type { ListedProject } from '@/application/projects/list-projects'
 import { AdminCoursesSection } from '@/components/admin/AdminCoursesSection'
 import { AdminUsersSection } from '@/components/admin/AdminUsersSection'
+import { ExportSpreadsheetButton } from '@/components/admin/ExportSpreadsheetButton'
 import { FavoriteButton } from '@/components/projects/FavoriteButton'
 import { Pagination } from '@/components/projects/Pagination'
 import { ProjectCoverImage } from '@/components/projects/ProjectCoverImage'
@@ -814,7 +815,15 @@ export function RoleDashboard({
 
   const newProjectAction =
     role !== 'student' ? (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-start gap-2">
+        {role === 'admin' && (
+          <ExportSpreadsheetButton
+            url="/api/admin/projects/export"
+            fallbackName="projetos-acervo.xlsx"
+            label="Exportar planilha"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-white px-3.5 text-xs font-semibold text-primary transition hover:bg-primary-light disabled:cursor-wait disabled:opacity-70 sm:h-10 sm:px-4"
+          />
+        )}
         <Link
           href="/projetos/importar"
           className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-white px-3.5 text-xs font-semibold text-primary transition hover:bg-primary-light sm:h-10 sm:px-4"
