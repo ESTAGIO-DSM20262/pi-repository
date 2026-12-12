@@ -586,7 +586,7 @@ export function ProjectPublicView({
           <div
             className={`mt-3 grid grid-cols-1 gap-3 ${images.length === 0 ? 'xl:grid-cols-2' : ''}`}
           >
-            <p className="rounded-lg border border-slate-300 bg-slate-50 p-4 text-[0.8125rem] leading-relaxed text-text-secondary">
+            <p className="rounded-lg border border-slate-300 bg-slate-50 p-4 text-[0.8125rem] leading-relaxed whitespace-pre-wrap break-words text-text-secondary">
               {details?.overview ?? summary}
             </p>
             {images.length === 0 && <DashboardPreview />}
