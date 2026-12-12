@@ -33,6 +33,7 @@ import {
   type ProjectLinkInput,
 } from '@/domain/enterprise/entities/project-details'
 import type { Role } from '@/domain/enterprise/entities/role'
+import { goBackAndRefresh, goBackOrReplace } from '@/libs/in-app-navigation'
 import { comparePersonNames } from '@/libs/initials'
 import type { ProjectPersonOption } from '@/presentation/projects/project-person'
 import { type ProjectFormValues, projectFormSchema } from '@/presentation/projects/validation'
@@ -426,8 +427,11 @@ export function ProjectFormPage({
         )
       }
       const projectHref = `/projetos/${encodeURIComponent(result.id)}`
-      if (isEdit) router.replace(projectHref)
-      else router.push(projectHref)
+      if (isEdit) {
+        goBackAndRefresh(router, projectHref)
+        return
+      }
+      router.replace(projectHref)
       router.refresh()
     } catch (caught) {
       setError('root.server', {
@@ -470,11 +474,7 @@ export function ProjectFormPage({
       <div className="mx-auto max-w-[1400px]">
         <div className="mb-4 rounded-2xl border border-border bg-white p-3.5 shadow-sm sm:mb-5 sm:p-6">
           <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
-            <BackButton
-              href={backHref}
-              replace={isEdit}
-              label={isEdit ? 'Voltar ao projeto' : 'Voltar ao painel'}
-            />
+            <BackButton href={backHref} label={isEdit ? 'Voltar ao projeto' : 'Voltar'} />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-primary">Projeto Integrador</p>
               <h1 className="mt-1 break-words text-lg font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">
@@ -894,12 +894,13 @@ export function ProjectFormPage({
           )}
 
           <div className="flex flex-col-reverse gap-2 pb-2 sm:flex-row sm:justify-end">
-            <Link
-              href={backHref}
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-primary/30 hover:text-primary"
+            <button
+              type="button"
+              onClick={() => goBackOrReplace(router, backHref)}
+              className="inline-flex h-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-primary/30 hover:text-primary"
             >
               Cancelar
-            </Link>
+            </button>
             <button
               type="submit"
               disabled={isSubmitting || (!isEdit && role === 'admin' && professors.length === 0)}

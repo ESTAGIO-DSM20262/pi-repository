@@ -502,7 +502,13 @@ documente aqui.
 - **Tarefas:** não são editadas nesta tela. Na criação, as tarefas iniciais continuam opcionais; na
   edição, a tela aponta para a seção de progresso da página do projeto.
 - **Botão de voltar:** `components/ui/BackButton.tsx` é o único botão de voltar das páginas
-  internas. Com `href` navega para o destino; sem `href` volta no histórico (ou para `/`). O link
+  internas e segue a jornada da pessoa: se ela já navegou dentro do app (`NavigationTracker` no
+  layout marca isso em `libs/in-app-navigation.ts`), volta no histórico (`router.back()`); se
+  entrou direto pela tela (link, recarregamento), vai para o `href` de reserva (ou `/`). Por isso
+  nenhuma tela de formulário deve usar `replace` para voltar: home → projeto → editar → voltar
+  → voltar termina na home. Salvar a edição volta ao projeto pelo histórico e atualiza a tela
+  (`goBackAndRefresh`); salvar um cadastro novo substitui a entrada do formulário pelo projeto
+  (`router.replace`), então voltar leva ao painel. "Cancelar" usa `goBackOrReplace`. O link
   "Voltar para o login" dentro dos cartões de autenticação é um link de texto e não faz parte do
   padrão.
 - **Migrações de restrições:** `src/db/migrations/20261022_project_constraints.sql` garante que os índices e checks do schema existam também em bancos que receberam migrações manuais parciais. O script usa `IF NOT EXISTS`/consultas a `pg_constraint` para poder ser repetido sem recriar restrições já corretas. Os índices de usuários também estão em `20261014_admin_user_registration.sql`; os checks de progresso, em `20261014_project_progress.sql`; e os checks de semestre/status, em `20261021_projects.sql`. Os arquivos desta pasta são aplicados em ordem cronológica por `npm run db:migrate`, que registra cada um em `sql_migrations`; não há etapa manual no Neon.

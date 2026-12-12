@@ -7,6 +7,7 @@ import { SkipLinks } from '@/components/accessibility/SkipLinks'
 import { VLibras } from '@/components/accessibility/VLibras'
 import { Footer } from '@/components/Footer'
 import { Header } from '@/components/Header'
+import { NavigationTracker } from '@/components/NavigationTracker'
 import { AccessibilityProvider } from '@/presentation/accessibility/accessibility-context'
 import { ACCESSIBILITY_NO_FLASH_SCRIPT } from '@/presentation/accessibility/no-flash-script'
 import { AuthProvider } from '@/presentation/auth/auth-context'
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AuthProvider>
             <Suspense fallback={null}>
               <SkipLinks />
+              <NavigationTracker />
             </Suspense>
             <div className="acervo-app-shell">
               <div className="shrink-0">

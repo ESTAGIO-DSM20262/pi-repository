@@ -220,7 +220,7 @@ export function ProjectBulkImportPage({ role, backHref }: ProjectBulkImportPageP
       <div className="mx-auto max-w-[1400px]">
         <div className="mb-5 rounded-2xl border border-border bg-white p-3.5 shadow-sm sm:mb-9 sm:p-6">
           <div className="flex min-w-0 items-start gap-3">
-            <BackButton href={backHref} label="Voltar ao painel" />
+            <BackButton href={backHref} label="Voltar" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-primary">
                 {isAdmin ? 'Painel administrativo' : 'Painel do professor'}

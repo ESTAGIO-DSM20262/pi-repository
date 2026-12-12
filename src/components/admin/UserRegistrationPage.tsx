@@ -225,7 +225,7 @@ export function UserRegistrationPage() {
       <div className="mx-auto max-w-[1400px]">
         <div className="mb-5 rounded-2xl border border-border bg-white p-3.5 shadow-sm sm:mb-9 sm:p-6">
           <div className="flex min-w-0 items-start gap-3">
-            <BackButton href="/admin" label="Voltar ao painel administrativo" />
+            <BackButton href="/admin" label="Voltar" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-primary">Painel administrativo</p>
               <h1 className="mt-1 break-words text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">
