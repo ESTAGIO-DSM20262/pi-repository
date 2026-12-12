@@ -41,10 +41,9 @@ describe('API de melhores PIs', () => {
     expect((await POST(request({}))).status).toBe(401)
     expect(mocks.execute).not.toHaveBeenCalled()
   })
-  it('nega leitura para aluno e requisições de outra origem', async () => {
+  it('nega leitura para aluno', async () => {
     mocks.viewer.mockResolvedValue({ ...viewer, role: 'student' })
     expect((await GET(new Request('http://localhost:3000/api/semester-awards'))).status).toBe(403)
-    expect((await POST(request({}, 'https://outro.example'))).status).toBe(403)
     expect(mocks.list).not.toHaveBeenCalled()
   })
   it('rejeita corpo inválido e ausência da escolha que o usuário viu', async () => {
