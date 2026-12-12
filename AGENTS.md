@@ -13,7 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Melhor PI por ciclo e semestre
 
 - A escolha é única por `(cycle, semester)`: ciclo é o período letivo (ex. 2026/2, formato validado no cadastro do projeto) e semestre é a etapa do curso (1 a 6). Não é uma escolha por professor.
-- `application/projects/semester-awards.ts` centraliza elegibilidade, permissão e pontuação. Apenas o orientador em `project.advisor` e o administrador podem escolher ou retirar a escolha. Coorientadores continuam indicando critérios, mas não escolhem o vencedor. O administrador não indica projetos (`canVerifyProject` só vale para orientadores); `awardCriteria` ignora registros antigos de indicação feitos por administradores e o resumo de indicação não tem mais o campo `administrators`.
+- `application/projects/semester-awards.ts` centraliza elegibilidade, permissão e pontuação. Apenas o orientador em `project.advisor` e o administrador podem escolher ou retirar a escolha. Coorientadores continuam indicando critérios, mas não escolhem o vencedor. A secretaria (administrador) também indica projetos (veja a seção 19): `awardCriteria` soma, como critérios distintos, os critérios indicados pelos orientadores atuais e os da indicação da secretaria.
 - Só projetos cadastrados, ativos e concluídos participam. Cada critério distinto indicado por um orientador atual vale um ponto; repetições não somam. Recomendações comparam todos os projetos elegíveis do mesmo ciclo e semestre, antes dos filtros visuais. Todos os empatados no máximo positivo são recomendados; zero pontos não gera recomendação. A escolha manual pode contrariar o ranking, inclusive com zero pontos.
 - `ChooseSemesterAward` usa o leitor e a porta `SemesterAwardRepository`; a API revalida a conta ativa e não aceita identidade ou papel fornecido no corpo. O cliente informa a escolha anterior para evitar sobrescrever silenciosamente uma escolha concorrente. Conflito retorna 409 e exige atualizar a lista.
 - `semester_awards` guarda vencedor, autor e data, com chave primária composta e unicidade do projeto. A migration `src/db/migrations/20261105_semester_awards.sql` é aplicada por `npm run db:migrate`, depois de `20261021_projects.sql` e `20261027_project_advisors_verification.sql` (a validação usa `projects.active`). Ela usa o schema `public`, nomeia explicitamente as restrições como em `db/schema.ts` (`semester_awards_pkey`, `semester_awards_project_unique`, `semester_awards_semester_check`), renomeia a restrição única criada com o nome automático em bancos que já receberam a versão anterior e pode ser reaplicada. Ela instala validação no banco e retira a escolha se o projeto for desativado, reaberto ou mudar de ciclo/semestre. Excluir o projeto remove a escolha por cascata. Alterações nas indicações não trocam o vencedor automaticamente.
@@ -570,17 +570,20 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   404 para professores e 409 para o administrador (é preciso reativá-lo antes).
 - **Gravação atômica:** `DbProjectVerificationRepository.save` trava a linha do projeto
   (`SELECT … FOR UPDATE`), grava a indicação e recalcula `projects.verified` em SQL na mesma transação
-  (todos os e-mails de `advisor_email` e `co_advisors` precisam ter uma indicação de professor). Assim,
+  (o projeto é indicado quando existe uma indicação com `verifier_role = 'admin'` ou quando todos os
+  e-mails de `advisor_email` e `co_advisors` têm uma indicação de professor). Assim,
   dois orientadores indicando ao mesmo tempo não deixam o selo desatualizado. Ao editar o projeto,
   `UpdateProjectUseCase` chama `refreshVerified` depois de limpar as indicações, que repete o mesmo
   cálculo sob trava (o selo também exige `status = 'publicado'`). A regra espelha
   `buildVerificationSummary`; ao mudá-la, atualize os dois.
 - **Sem tag para projeto não indicado:** o selo verde "Indicado" só aparece quando o projeto é
   indicado; projetos não indicados simplesmente não exibem nenhum selo de indicação na página.
-- **Quando o projeto é indicado:** quando **todos** os orientadores atuais indicaram
-  (`buildVerificationSummary`). Então `projects.verified` vira `true`, o selo "Indicado" aparece e a
+- **Quando o projeto é indicado:** quando **todos** os orientadores atuais indicaram ou quando a
+  secretaria indicou (`summary.complete = advisorsComplete || secretariat.verified`,
+  `buildVerificationSummary`). Então `projects.verified` vira `true`, o selo "Indicado" aparece e a
   página mostra "Este projeto é indicado em: …" com os critérios marcados por pelo menos um
-  orientador, como tags clicáveis (os que não foram unânimes mostram "N/M").
+  orientador, como tags clicáveis (os que não foram unânimes mostram "N/M"). Os critérios dos
+  orientadores só aparecem quando todos indicaram (`advisorsComplete`).
 - **Detalhe do critério (qualquer visitante):** clicar na tag abre um cartão com a descrição do
   critério (`statement`, o mesmo texto do modal de indicação) e os nomes dos orientadores que o
   indicaram. Fecha com a própria tag, o botão de fechar ou `Esc`. Não depende de banco: a descrição
@@ -591,9 +594,20 @@ projeto como referência. O código e o banco mantêm os nomes `verified`, `veri
   registro de quem pediu, recalcula o resumo e atualiza `projects.verified` (o projeto deixa de ser
   indicado se faltar algum orientador). Responde 404 se a pessoa ainda não indicou e 403 para quem
   não é orientador nem administrador.
-- **Orientadores e administradores** veem também a barra de progresso e quem já indicou ou falta.
-- **Administrador:** pode registrar a própria indicação, mas ela é listada à parte e **não conta**
-  para completar o projeto; apenas orientadores completam.
+- **Orientadores e administradores** veem também a barra de progresso e quem já indicou ou falta
+  (oculta quando a secretaria já indicou).
+- **Secretaria (administrador):** `canVerifyProject` vale também para o administrador. A indicação é
+  gravada com `verifier_role = 'admin'` e, sozinha, basta para o projeto ser indicado, sem depender
+  dos orientadores. O administrador escolhe os critérios de cada projeto, atualiza e remove a própria
+  indicação (botões "Indicar pela secretaria", "Atualizar indicação da secretaria" e "Remover
+  indicação da secretaria"). Em vários administradores, os critérios se somam. Na página só aparece
+  "indicado pela secretaria" com os critérios, **nunca o nome ou e-mail** de quem indicou: o
+  `ProjectVerificationSummary` expõe apenas `secretariat { verified, verifiedAt, criteria }`, e a
+  própria indicação do visitante chega à tela por `GetProjectVerificationUseCase.findViewerCriteria`
+  (`viewerVerification`). Havendo as duas indicações (orientadores completos e secretaria), a página
+  mostra os dois blocos. Com a secretaria tendo indicado, a lista "aguardando indicação" dos
+  orientadores é ocultada, para não parecer que o professor deixou de indicar. A indicação da
+  secretaria também conta nos critérios do Melhor PI (`awardCriteria`).
 - **Consistência:** adicionar um orientador a um projeto indicado volta o projeto para não
   indicado; remover um orientador apaga a indicação dele e recalcula; voltar o projeto para
   "em andamento" apaga todas as indicações. A tabela é `project_verifications`
