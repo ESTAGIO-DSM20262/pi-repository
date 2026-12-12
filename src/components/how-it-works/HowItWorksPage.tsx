@@ -47,7 +47,7 @@ const STEPS = [
   {
     icon: 'fi-rr-trophy',
     title: 'Use como referência',
-    text: 'Os PIs indicados pelos professores servem de modelo de documentação, arquitetura e boas práticas.',
+    text: 'Os PIs indicados pelos professores ou pela secretaria servem de modelo de documentação, arquitetura e boas práticas.',
   },
 ]
 
@@ -196,7 +196,7 @@ function About({ role }: { role: Role | null }) {
             {
               icon: 'fi-rr-trophy',
               title: 'Referência de qualidade',
-              text: 'Destaca os projetos indicados pelos professores como exemplo de documentação e arquitetura.',
+              text: 'Destaca os projetos indicados pelos professores ou pela secretaria como exemplo de documentação e arquitetura.',
             },
             {
               icon: 'fi-rr-time-fast',
@@ -315,7 +315,7 @@ const PROFILE_SUMMARY = [
   {
     icon: 'fi-rr-settings',
     title: 'Administrador',
-    text: 'Gerencia usuários, cursos e projetos, escolhe o Melhor PI do semestre e tem a visão geral do acervo. Não indica PIs: isso cabe aos orientadores.',
+    text: 'Gerencia usuários, cursos e projetos, escolhe o Melhor PI do semestre e tem a visão geral do acervo. Também indica PIs concluídos como secretaria, sem aparecer o seu nome.',
   },
 ]
 
@@ -465,7 +465,7 @@ function VisitorOffer() {
     'Buscar, filtrar e ordenar por tema, tecnologia, semestre e orientador',
     'Abrir a página de cada projeto, com equipe, orientadores, tecnologias e links',
     'Identificar os PIs indicados e os escolhidos como Melhor PI do semestre',
-    'Ver quais orientadores indicaram cada critério de um PI indicado',
+    'Ver quais critérios foram indicados pelos orientadores e pela secretaria',
     'Ajustar o tamanho do texto, o contraste e as cores e usar o VLibras',
   ]
 

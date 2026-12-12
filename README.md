@@ -63,7 +63,8 @@ acessível: tema escuro, alto contraste, modos para daltonismo, ajuste de texto 
 ### Professor
 - Cadastra projetos (formulário ou planilha `.xlsx`)
 - Envia até 3 imagens por projeto, define a orientação, a legenda e a ordem (a 1ª é a capa)
-- Como orientador, indica projetos por critérios
+- Como orientador, indica projetos por critérios (o selo **Indicado** aparece quando todos os
+  orientadores indicam)
 - Como orientador principal, cria tarefas (inclusive a mesma para vários projetos) e escolhe o
   Melhor PI
 - Notificações dentro da plataforma
@@ -72,6 +73,9 @@ acessível: tema escuro, alto contraste, modos para daltonismo, ajuste de texto 
 ### Administrador
 - Gerencia usuários (individual ou por planilha), cursos e projetos
 - Ativa, desativa e exclui projetos
+- Indica projetos concluídos como **secretaria**, escolhendo os critérios; aparece só "indicado pela
+  secretaria", sem o nome de quem indicou, e basta para o selo **Indicado**. Os critérios também
+  contam na sugestão do Melhor PI
 - Painel com indicadores do sistema e histórico de ações dos usuários
 
 </td>
