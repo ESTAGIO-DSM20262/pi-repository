@@ -20,6 +20,7 @@ interface ProjectCardProps {
   isAuthenticated?: boolean
   isFavorite?: boolean
   onToggleFavorite?: (projectId: string) => Promise<boolean>
+  eager?: boolean
 }
 
 export function ProjectCard({
@@ -27,6 +28,7 @@ export function ProjectCard({
   isAuthenticated = false,
   isFavorite = false,
   onToggleFavorite,
+  eager = false,
 }: ProjectCardProps) {
   const advisors = getProjectAdvisors(p)
   const advisorLabel =
@@ -58,7 +60,7 @@ export function ProjectCard({
         }`}
       >
         {coverImage ? (
-          <ProjectCoverImage image={coverImage} plain />
+          <ProjectCoverImage image={coverImage} plain eager={eager} />
         ) : (
           <>
             <i className={`fi ${p.cover.icon} flex text-3xl text-slate-700`} aria-hidden="true" />

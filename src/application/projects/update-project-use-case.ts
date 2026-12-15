@@ -11,6 +11,7 @@ import {
   buildProjectLinks,
   buildTechnologyGroups,
 } from '@/domain/enterprise/entities/project-details'
+import { listProjectImageUrls } from '@/domain/enterprise/entities/project-images'
 import { buildVerificationSummary } from '@/domain/enterprise/entities/project-verification'
 import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type { ProjectRepository } from '@/domain/enterprise/repositories/project-repository'
@@ -70,8 +71,8 @@ export class UpdateProjectUseCase
       return left(new ProjectOperationError(parsed.value.message, 400))
     }
     const input = parsed.value
-    const previousImageUrls = (project.publicDetails?.images ?? []).map((image) => image.url)
-    const nextImageUrls = input.fields.images?.map((image) => image.url)
+    const previousImageUrls = (project.publicDetails?.images ?? []).flatMap(listProjectImageUrls)
+    const nextImageUrls = input.fields.images?.flatMap(listProjectImageUrls)
     if (nextImageUrls && this.imageStorage) {
       const foreign = findForeignImageUrl(nextImageUrls, this.imageStorage, previousImageUrls)
       if (foreign) {

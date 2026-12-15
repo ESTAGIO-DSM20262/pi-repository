@@ -12,6 +12,7 @@ import {
   swapImagePositions,
   validateProjectImage,
 } from '@/domain/enterprise/entities/project-images'
+import { makeProjectImageLoader } from '@/presentation/projects/project-image-loader'
 import { uploadProjectImage } from '@/presentation/projects/project-image-upload'
 
 export interface DraftProjectImage extends ProjectImage {
@@ -85,6 +86,9 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
             title: '',
             url: uploaded.url,
             orientation: suggestImageOrientation(width, height),
+            sources: uploaded.sources,
+            width: uploaded.width,
+            height: uploaded.height,
           },
         ]
         onChange(current)
@@ -158,7 +162,7 @@ export function ProjectImagesEditor({ images, onChange, uploadEnabled }: Project
                   src={image.url}
                   alt={image.title || `Imagem ${index + 1} do projeto`}
                   fill
-                  unoptimized
+                  loader={makeProjectImageLoader(image)}
                   sizes="(min-width: 1024px) 33vw, 100vw"
                   className="object-cover"
                 />

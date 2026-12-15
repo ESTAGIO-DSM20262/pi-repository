@@ -1,11 +1,23 @@
 import type { UseCase } from '@/core/application/use-case'
 import { type Either, left, right } from '@/core/either'
 import { UniqueEntityId } from '@/core/entities/unique-entity-id'
-import { validateProjectImage } from '@/domain/enterprise/entities/project-images'
+import type { ProjectImageSource } from '@/domain/enterprise/entities/project'
+import {
+  projectImageVariantKey,
+  validateProjectImage,
+} from '@/domain/enterprise/entities/project-images'
+import type { ProjectImageProcessor } from '@/domain/enterprise/repositories/project-image-processor'
 import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type { ProjectUserDirectory } from '@/domain/enterprise/repositories/project-user-directory'
 import { readImageHeader } from './image-header'
 import { ProjectOperationError } from './project-operation-error'
+
+export interface UploadedProjectImageResult {
+  url: string
+  sources: ProjectImageSource[]
+  width: number
+  height: number
+}
 
 export interface UploadProjectImageRequest {
   sessionUserId: string
@@ -17,18 +29,22 @@ export interface UploadProjectImageRequest {
 }
 
 export class UploadProjectImageUseCase
-  implements UseCase<UploadProjectImageRequest, Either<ProjectOperationError, { url: string }>>
+  implements
+    UseCase<UploadProjectImageRequest, Either<ProjectOperationError, UploadedProjectImageResult>>
 {
   constructor(
     private readonly users: ProjectUserDirectory,
     private readonly storage: ProjectImageStorage,
+    private readonly processor: ProjectImageProcessor,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute({
     sessionUserId,
     file,
-  }: UploadProjectImageRequest): Promise<Either<ProjectOperationError, { url: string }>> {
+  }: UploadProjectImageRequest): Promise<
+    Either<ProjectOperationError, UploadedProjectImageResult>
+  > {
     if (!sessionUserId) {
       return left(new ProjectOperationError('É necessário entrar no sistema.', 401))
     }
@@ -63,22 +79,45 @@ export class UploadProjectImageUseCase
       )
     }
 
+    const processed = await this.processor.process(file.bytes)
+    if (processed.isLeft()) {
+      return left(new ProjectOperationError(processed.value.message, 502))
+    }
+
     const date = this.now()
     const year = date.getUTCFullYear()
     const month = String(date.getUTCMonth() + 1).padStart(2, '0')
     const key = `projects/${year}/${month}/${new UniqueEntityId().value}.${header.extension}`
+    const uploads = [
+      { key, body: file.bytes, contentType: header.mimeType, source: null },
+      ...processed.value.variants.map((variant) => ({
+        key: projectImageVariantKey(key, variant.name),
+        body: variant.body,
+        contentType: variant.contentType,
+        source: { url: '', width: variant.width },
+      })),
+    ]
 
-    const uploaded = await this.storage.upload({
-      key,
-      body: file.bytes,
-      contentType: header.mimeType,
-    })
-    if (uploaded.isLeft()) {
-      return left(
-        new ProjectOperationError('Não foi possível enviar a imagem. Tente novamente.', 502),
-      )
+    const uploadedUrls: string[] = []
+    const sources: ProjectImageSource[] = []
+    for (const upload of uploads) {
+      const uploaded = await this.storage.upload(upload)
+      if (uploaded.isLeft()) {
+        await this.storage.remove(uploadedUrls)
+        return left(
+          new ProjectOperationError('Não foi possível enviar a imagem. Tente novamente.', 502),
+        )
+      }
+      uploadedUrls.push(uploaded.value.url)
+      if (upload.source) sources.push({ ...upload.source, url: uploaded.value.url })
     }
-    return right({ url: uploaded.value.url })
+
+    return right({
+      url: uploadedUrls[0],
+      sources,
+      width: processed.value.width,
+      height: processed.value.height,
+    })
   }
 }
 

@@ -63,7 +63,7 @@ export class LocalProjectImageStorage implements ProjectImageStorage {
     return this.keyOf(url) !== null
   }
 
-  private keyOf(url: string) {
+  keyOf(url: string) {
     const prefix = `${this.publicUrl}/`
     if (!url.startsWith(prefix)) return null
     const key = url.slice(prefix.length)

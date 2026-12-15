@@ -1,6 +1,7 @@
 import type { UseCase } from '@/core/application/use-case'
 import { type Either, left, right } from '@/core/either'
 import { isProjectActive } from '@/domain/enterprise/entities/project-advisors'
+import { listProjectImageUrls } from '@/domain/enterprise/entities/project-images'
 import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type { ProjectReader } from '@/domain/enterprise/repositories/project-reader'
 import type { ProjectRepository } from '@/domain/enterprise/repositories/project-repository'
@@ -41,7 +42,7 @@ export class DeleteProjectUseCase
     if (this.imageStorage) {
       const storage = this.imageStorage
       const urls = (project.publicDetails?.images ?? [])
-        .map((image) => image.url)
+        .flatMap(listProjectImageUrls)
         .filter((url) => storage.isOwnUrl(url))
       if (urls.length > 0) await storage.remove(urls)
     }

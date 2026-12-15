@@ -29,10 +29,18 @@ export interface ProjectExternalLink {
 
 export type ProjectImageOrientation = 'horizontal' | 'vertical'
 
+export interface ProjectImageSource {
+  url: string
+  width: number
+}
+
 export interface ProjectImage {
   title: string
   url: string
   orientation: ProjectImageOrientation
+  sources?: ProjectImageSource[]
+  width?: number
+  height?: number
 }
 
 export interface ProjectAdvisor {

@@ -355,7 +355,14 @@ export function ProjectFormPage({
       links: links
         .filter((link) => link.title.trim() || link.url.trim())
         .map(({ title, url, icon }) => ({ title, url, icon })),
-      images: images.map(({ title, url, orientation }) => ({ title, url, orientation })),
+      images: images.map(({ title, url, orientation, sources, width, height }) => ({
+        title,
+        url,
+        orientation,
+        sources,
+        width,
+        height,
+      })),
     }
 
     const details = {

@@ -5,6 +5,7 @@ import {
   buildProjectLinks,
   buildTechnologyGroups,
 } from '@/domain/enterprise/entities/project-details'
+import { listProjectImageUrls } from '@/domain/enterprise/entities/project-images'
 import type { ProjectImageStorage } from '@/domain/enterprise/repositories/project-image-storage'
 import type {
   ProjectCreateRecord,
@@ -64,7 +65,7 @@ export class CreateProjectUseCase
     }
     const input = parsed.value
     if (input.images && this.imageStorage) {
-      const urls = input.images.map((image) => image.url)
+      const urls = input.images.flatMap(listProjectImageUrls)
       if (findForeignImageUrl(urls, this.imageStorage)) {
         return left(
           new ProjectOperationError('Envie as imagens do projeto pelo próprio formulário.', 400),

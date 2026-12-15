@@ -264,7 +264,7 @@ function DashboardThumbnail({ label, image }: { label: string; image?: ProjectIm
   if (image) {
     return (
       <div className="relative h-[94px] w-[124px] shrink-0 overflow-hidden rounded-md border border-slate-300 bg-slate-100 sm:h-[104px] sm:w-[140px]">
-        <ProjectCoverImage image={image} />
+        <ProjectCoverImage image={image} sizes="140px" />
       </div>
     )
   }

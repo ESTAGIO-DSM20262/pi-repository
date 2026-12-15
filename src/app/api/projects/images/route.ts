@@ -3,6 +3,7 @@ import { UploadProjectImageUseCase } from '@/application/projects/upload-project
 import { PROJECT_IMAGE_LIMITS } from '@/domain/enterprise/entities/project-images'
 import { DbProjectUserDirectory } from '@/infrastructure/projects/db-project-user-directory'
 import { makeProjectImageStorage } from '@/infrastructure/storage/make-project-image-storage'
+import { SharpProjectImageProcessor } from '@/infrastructure/storage/sharp-project-image-processor'
 import { auth } from '@/libs/auth'
 
 const MAX_REQUEST_BYTES = PROJECT_IMAGE_LIMITS.maxBytes + 64 * 1024
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     const useCase = new UploadProjectImageUseCase(
       new DbProjectUserDirectory(),
       makeProjectImageStorage(),
+      new SharpProjectImageProcessor(),
     )
     const result = await useCase.execute({
       sessionUserId,

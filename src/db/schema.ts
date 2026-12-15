@@ -272,6 +272,10 @@ export const projectImages = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     url: text('url').notNull(),
+    thumbUrl: text('thumb_url'),
+    displayUrl: text('display_url'),
+    width: integer('width'),
+    height: integer('height'),
     title: text('title').notNull().default(''),
     orientation: text('orientation').$type<ProjectImageOrientation>().notNull(),
     position: integer('position').notNull(),
@@ -279,12 +283,16 @@ export const projectImages = pgTable(
   },
   (table) => [
     uniqueIndex('project_images_url_unique').on(table.url),
+    uniqueIndex('project_images_thumb_url_unique').on(table.thumbUrl),
+    uniqueIndex('project_images_display_url_unique').on(table.displayUrl),
     index('project_images_project_position_idx').on(table.projectId, table.position),
     check(
       'project_images_orientation_check',
       sql`${table.orientation} IN ('horizontal', 'vertical')`,
     ),
     check('project_images_position_check', sql`${table.position} >= 0`),
+    check('project_images_width_check', sql`${table.width} > 0`),
+    check('project_images_height_check', sql`${table.height} > 0`),
   ],
 )
 
