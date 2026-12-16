@@ -23,6 +23,10 @@ function upsertImages(tx: DbTransaction, rows: ProjectImageRow[]) {
     .onConflictDoUpdate({
       target: projectImages.url,
       set: {
+        thumbUrl: sql`coalesce(excluded.thumb_url, ${projectImages.thumbUrl})`,
+        displayUrl: sql`coalesce(excluded.display_url, ${projectImages.displayUrl})`,
+        width: sql`coalesce(excluded.width, ${projectImages.width})`,
+        height: sql`coalesce(excluded.height, ${projectImages.height})`,
         title: sql`excluded.title`,
         orientation: sql`excluded.orientation`,
         position: sql`excluded.position`,

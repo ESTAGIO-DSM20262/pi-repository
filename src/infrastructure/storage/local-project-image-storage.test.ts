@@ -61,4 +61,9 @@ describe('LocalProjectImageStorage', () => {
     expect(storage.isOwnUrl(`${publicUrl}/outros/a.png`)).toBe(false)
     expect(storage.isOwnUrl('https://pub-x.r2.dev/projects/2026/12/a.png')).toBe(false)
   })
+
+  it('extrai a chave apenas de URLs próprias', () => {
+    expect(storage.keyOf(`${publicUrl}/projects/2026/12/a.png`)).toBe('projects/2026/12/a.png')
+    expect(storage.keyOf('https://outro.exemplo.com/projects/2026/12/a.png')).toBeNull()
+  })
 })

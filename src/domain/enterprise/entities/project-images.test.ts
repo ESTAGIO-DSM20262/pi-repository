@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   isProjectImageOrientation,
   PROJECT_IMAGE_LIMITS,
+  projectImageUrlForWidth,
+  projectImageVariantKey,
   suggestImageOrientation,
   swapImagePositions,
   validateProjectImage,
@@ -73,5 +75,30 @@ describe('swapImagePositions', () => {
     expect(swapImagePositions(images, 1, 1)).toBe(images)
     expect(swapImagePositions(images, 0, 2)).toBe(images)
     expect(swapImagePositions(images, -1, 0)).toBe(images)
+  })
+})
+
+describe('variações responsivas', () => {
+  it('monta a chave da variação em WebP', () => {
+    expect(projectImageVariantKey('projects/2026/12/a.png', 'thumb')).toBe(
+      'projects/2026/12/a-thumb.webp',
+    )
+    expect(projectImageVariantKey('projects/2026/12/a', 'display')).toBe(
+      'projects/2026/12/a-display.webp',
+    )
+  })
+
+  it('escolhe a menor variação que atende a largura e usa a original sem variações', () => {
+    const image = {
+      url: 'https://acervo.test/a.png',
+      sources: [
+        { url: 'https://acervo.test/a-display.webp', width: 1200 },
+        { url: 'https://acervo.test/a-thumb.webp', width: 480 },
+      ],
+    }
+    expect(projectImageUrlForWidth(image, 140)).toBe(image.sources[1].url)
+    expect(projectImageUrlForWidth(image, 900)).toBe(image.sources[0].url)
+    expect(projectImageUrlForWidth(image, 2400)).toBe(image.sources[0].url)
+    expect(projectImageUrlForWidth({ url: image.url }, 480)).toBe(image.url)
   })
 })

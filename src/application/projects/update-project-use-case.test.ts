@@ -287,7 +287,12 @@ describe('UpdateProjectUseCase', () => {
     const kept = `${IN_MEMORY_IMAGE_BASE_URL}/projects/2026/11/kept.png`
     const dropped = `${IN_MEMORY_IMAGE_BASE_URL}/projects/2026/11/dropped.png`
     const legacy = 'https://antigo.exemplo.com/legado.png'
-    const toImage = (url: string) => ({ title: '', url, orientation: 'horizontal' as const })
+    const toImage = (url: string) => ({
+      title: '',
+      url,
+      orientation: 'horizontal' as const,
+      sources: [{ url: url.replace('.png', '-thumb.webp'), width: 480 }],
+    })
     const project = {
       id: 'project-1',
       status: 'em_andamento' as const,
@@ -313,7 +318,7 @@ describe('UpdateProjectUseCase', () => {
       body: { ...fullBody, images: [kept, legacy].map(toImage) },
     })
     expect(result.isRight()).toBe(true)
-    expect(storage.removed).toEqual([dropped])
+    expect(storage.removed).toEqual([dropped, dropped.replace('.png', '-thumb.webp')])
   })
 
   describe('verificação', () => {

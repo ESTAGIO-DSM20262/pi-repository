@@ -17,7 +17,7 @@ const unconfiguredStorage: ProjectImageStorage = {
   },
 }
 
-function readStorageConfig(): LocalImageStorageConfig | null {
+export function readProjectImageStorageConfig(): LocalImageStorageConfig | null {
   const config = {
     directory: process.env.IMAGE_STORAGE_DIR ?? '',
     publicUrl: process.env.IMAGE_PUBLIC_URL ?? '',
@@ -34,7 +34,7 @@ function readStorageConfig(): LocalImageStorageConfig | null {
 let cached: { signature: string; storage: ProjectImageStorage } | null = null
 
 export function makeProjectImageStorage(): ProjectImageStorage {
-  const config = readStorageConfig()
+  const config = readProjectImageStorageConfig()
   if (!config) return unconfiguredStorage
   const signature = JSON.stringify(config)
   if (cached?.signature !== signature) {

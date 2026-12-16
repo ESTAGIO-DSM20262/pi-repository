@@ -10,6 +10,10 @@ type ProjectRow = typeof projects.$inferSelect
 const imageColumns = {
   projectId: projectImages.projectId,
   url: projectImages.url,
+  thumbUrl: projectImages.thumbUrl,
+  displayUrl: projectImages.displayUrl,
+  width: projectImages.width,
+  height: projectImages.height,
   title: projectImages.title,
   orientation: projectImages.orientation,
   position: projectImages.position,

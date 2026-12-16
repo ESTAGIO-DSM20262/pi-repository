@@ -213,18 +213,29 @@ describe('parseCreateProjectInput', () => {
     expect(result.isLeft()).toBe(true)
   })
 
-  it('aceita imagens com orientação e rejeita orientação inválida ou URL sem HTTPS', () => {
+  it('aceita imagens com orientação, variações e dimensões', () => {
     const image = { title: 'Tela inicial', url: 'https://cdn.exemplo.com/a.png' }
     const ok = parseCreateProjectInput({
       ...valid,
       images: [
-        { ...image, orientation: 'vertical' },
+        {
+          ...image,
+          orientation: 'vertical',
+          sources: [{ url: 'https://cdn.exemplo.com/a-thumb.webp', width: 480 }],
+          width: 720,
+          height: 1280,
+        },
         { ...image, url: 'https://cdn.exemplo.com/b.png', orientation: 'horizontal' },
       ],
     })
     expect(ok.isRight()).toBe(true)
-    if (ok.isRight())
+    if (ok.isRight()) {
       expect(ok.value.images?.map((item) => item.orientation)).toEqual(['vertical', 'horizontal'])
+      expect(ok.value.images?.[0].sources).toEqual([
+        { url: 'https://cdn.exemplo.com/a-thumb.webp', width: 480 },
+      ])
+      expect(ok.value.images?.[0].width).toBe(720)
+    }
 
     expect(
       parseCreateProjectInput({
@@ -236,6 +247,18 @@ describe('parseCreateProjectInput', () => {
       parseCreateProjectInput({
         ...valid,
         images: [{ ...image, url: 'http://x.com/a.png', orientation: 'vertical' }],
+      }).isLeft(),
+    ).toBe(true)
+    expect(
+      parseCreateProjectInput({
+        ...valid,
+        images: [
+          {
+            ...image,
+            orientation: 'vertical',
+            sources: [{ url: 'http://x.com/a-thumb.webp', width: 480 }],
+          },
+        ],
       }).isLeft(),
     ).toBe(true)
   })

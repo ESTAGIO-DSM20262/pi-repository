@@ -87,6 +87,7 @@ function Group({
   isAuthenticated,
   favoriteIds,
   onToggleFavorite,
+  eagerFirst = false,
 }: {
   title: string
   count: number
@@ -94,6 +95,7 @@ function Group({
   isAuthenticated: boolean
   favoriteIds: string[]
   onToggleFavorite: (projectId: string) => Promise<boolean>
+  eagerFirst?: boolean
 }) {
   return (
     <section>
@@ -105,13 +107,14 @@ function Group({
         <span className="h-px flex-1 bg-border" />
       </div>
       <div className={GRID}>
-        {items.map((p) => (
+        {items.map((p, index) => (
           <ProjectCard
             key={p.id}
             project={p}
             isAuthenticated={isAuthenticated}
             isFavorite={favoriteIds.includes(p.id)}
             onToggleFavorite={onToggleFavorite}
+            eager={eagerFirst && index === 0}
           />
         ))}
       </div>
@@ -285,6 +288,7 @@ export function ProjectsExplorer({
                   isAuthenticated={isAuthenticated}
                   favoriteIds={favoriteIds}
                   onToggleFavorite={toggleFavorite}
+                  eagerFirst
                 />
               )}
               {pageItems.some((p) => !p.related) && (
@@ -295,18 +299,20 @@ export function ProjectsExplorer({
                   isAuthenticated={isAuthenticated}
                   favoriteIds={favoriteIds}
                   onToggleFavorite={toggleFavorite}
+                  eagerFirst={!pageItems.some((p) => p.related)}
                 />
               )}
             </>
           ) : (
             <div className={GRID}>
-              {pageItems.map((p) => (
+              {pageItems.map((p, index) => (
                 <ProjectCard
                   key={p.id}
                   project={p}
                   isAuthenticated={isAuthenticated}
                   isFavorite={favoriteIds.includes(p.id)}
                   onToggleFavorite={toggleFavorite}
+                  eager={index === 0}
                 />
               ))}
             </div>

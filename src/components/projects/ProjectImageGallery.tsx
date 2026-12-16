@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import type { ProjectImage } from '@/domain/enterprise/entities/project'
+import { makeProjectImageLoader } from '@/presentation/projects/project-image-loader'
 import { ProjectImageViewer } from './ProjectImageViewer'
 
 const HISTORY_FLAG = 'acervoImageViewer'
@@ -63,7 +64,7 @@ export function ProjectImageGallery({ images }: { images: ProjectImage[] }) {
                     src={image.url}
                     alt={image.title || 'Imagem do projeto'}
                     fill
-                    unoptimized
+                    loader={makeProjectImageLoader(image)}
                     sizes="(min-width: 640px) 50vw, 100vw"
                     className="object-cover"
                   />
@@ -95,7 +96,7 @@ export function ProjectImageGallery({ images }: { images: ProjectImage[] }) {
                     src={image.url}
                     alt={image.title || 'Tela do aplicativo'}
                     fill
-                    unoptimized
+                    loader={makeProjectImageLoader(image)}
                     sizes="176px"
                     className="object-cover"
                   />

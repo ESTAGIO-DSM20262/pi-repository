@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectDirectoryAccount } from '@/domain/enterprise/repositories/project-user-directory'
+import { InMemoryProjectImageProcessor } from '@/test/repositories/in-memory-project-image-processor'
 import {
   IN_MEMORY_IMAGE_BASE_URL,
   InMemoryProjectImageStorage,
@@ -27,27 +28,37 @@ function png(width: number, height: number, size = 64) {
 
 function setup(configured = true) {
   const storage = new InMemoryProjectImageStorage(configured)
+  const processor = new InMemoryProjectImageProcessor()
   const useCase = new UploadProjectImageUseCase(
     new InMemoryProjectUserDirectory(accounts),
     storage,
+    processor,
     () => new Date('2026-11-30T12:00:00Z'),
   )
-  return { storage, useCase }
+  return { storage, processor, useCase }
 }
 
 const validFile = { name: 'tela.png', type: 'image/png', bytes: png(1280, 720) }
 
 describe('UploadProjectImageUseCase', () => {
-  it('envia a imagem do professor com chave por ano e mês', async () => {
+  it('envia a imagem do professor com variações responsivas', async () => {
     const { storage, useCase } = setup()
     const result = await useCase.execute({ sessionUserId: 'prof', file: validFile })
 
     expect(result.isRight()).toBe(true)
-    expect(storage.uploads).toHaveLength(1)
+    expect(storage.uploads).toHaveLength(3)
     expect(storage.uploads[0].key).toMatch(/^projects\/2026\/11\/[0-9a-f-]{36}\.png$/)
     expect(storage.uploads[0].contentType).toBe('image/png')
+    expect(storage.uploads[1].key).toMatch(/-thumb\.webp$/)
+    expect(storage.uploads[2].key).toMatch(/-display\.webp$/)
     if (result.isRight()) {
       expect(result.value.url).toBe(`${IN_MEMORY_IMAGE_BASE_URL}/${storage.uploads[0].key}`)
+      expect(result.value.sources).toEqual([
+        { url: `${IN_MEMORY_IMAGE_BASE_URL}/${storage.uploads[1].key}`, width: 480 },
+        { url: `${IN_MEMORY_IMAGE_BASE_URL}/${storage.uploads[2].key}`, width: 1200 },
+      ])
+      expect(result.value.width).toBe(1280)
+      expect(result.value.height).toBe(720)
     }
   })
 
@@ -95,7 +106,7 @@ describe('UploadProjectImageUseCase', () => {
     for (const result of [tooLarge, heavy, disguised, notImage]) {
       expect(result.isLeft() && result.value.status).toBe(400)
     }
-    expect(storage.uploads).toHaveLength(1)
+    expect(storage.uploads).toHaveLength(3)
   })
 
   it('devolve 502 quando o envio ao armazenamento falha', async () => {
@@ -103,6 +114,14 @@ describe('UploadProjectImageUseCase', () => {
     storage.shouldFail = true
     const result = await useCase.execute({ sessionUserId: 'prof', file: validFile })
     expect(result.isLeft() && result.value.status).toBe(502)
+  })
+
+  it('devolve 502 quando o processamento falha', async () => {
+    const { storage, processor, useCase } = setup()
+    processor.shouldFail = true
+    const result = await useCase.execute({ sessionUserId: 'prof', file: validFile })
+    expect(result.isLeft() && result.value.status).toBe(502)
+    expect(storage.uploads).toHaveLength(0)
   })
 })
 

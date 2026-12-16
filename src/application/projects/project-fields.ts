@@ -1,6 +1,7 @@
 import { type Either, left, right } from '@/core/either'
 import type {
   ProjectImage,
+  ProjectImageSource,
   ProjectStatus,
   ProjectTeamAssignment,
 } from '@/domain/enterprise/entities/project'
@@ -16,6 +17,7 @@ import {
 import {
   isProjectImageOrientation,
   PROJECT_IMAGE_LIMITS,
+  PROJECT_IMAGE_VARIANTS,
 } from '@/domain/enterprise/entities/project-images'
 import { normalizeTechnologyList } from '@/domain/enterprise/entities/technology-catalog'
 import { InvalidProjectError } from '@/domain/enterprise/errors/invalid-project-error'
@@ -128,7 +130,45 @@ export function parseProjectImages(
     if (!isProjectImageOrientation(entry.orientation)) {
       return fail('Informe se cada imagem é horizontal ou vertical.')
     }
-    images.push({ title, url, orientation: entry.orientation })
+
+    const sources: ProjectImageSource[] = []
+    if (entry.sources !== undefined) {
+      if (!Array.isArray(entry.sources) || entry.sources.length > PROJECT_IMAGE_VARIANTS.length) {
+        return fail('Informe as variações válidas da imagem.')
+      }
+      for (const item of entry.sources) {
+        const source = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+        const sourceUrl = text(source.url)
+        const sourceWidth = Number(source.width)
+        if (
+          sourceUrl.length > MAX_LINK_URL_LENGTH ||
+          !isHttpsUrl(sourceUrl) ||
+          !Number.isInteger(sourceWidth) ||
+          sourceWidth <= 0
+        ) {
+          return fail('Informe as variações válidas da imagem.')
+        }
+        sources.push({ url: sourceUrl, width: sourceWidth })
+      }
+    }
+
+    const width = entry.width === undefined ? undefined : Number(entry.width)
+    const height = entry.height === undefined ? undefined : Number(entry.height)
+    if (
+      (width !== undefined && (!Number.isInteger(width) || width <= 0)) ||
+      (height !== undefined && (!Number.isInteger(height) || height <= 0))
+    ) {
+      return fail('Informe as dimensões válidas da imagem.')
+    }
+
+    images.push({
+      title,
+      url,
+      orientation: entry.orientation,
+      sources: sources.length > 0 ? sources : undefined,
+      width,
+      height,
+    })
   }
   return right(images)
 }

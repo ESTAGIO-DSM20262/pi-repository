@@ -54,11 +54,16 @@ services:
   migrate:
     image: ${IMAGE:-ghcr.io/estagio-dsm20262/pi-repository}:${TAG:?TAG is required}-migrate
     env_file: .env
+    environment:
+      IMAGE_STORAGE_DIR: /app/uploads
+      IMAGE_PUBLIC_URL: https://${APP_DOMAIN:?APP_DOMAIN is required}/uploads
     profiles:
       - migrate
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
     security_opt:
       - no-new-privileges:true
     cap_drop:

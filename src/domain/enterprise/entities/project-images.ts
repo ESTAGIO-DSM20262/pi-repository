@@ -1,5 +1,5 @@
 import { type Either, left, right } from '@/core/either'
-import type { ProjectImageOrientation } from './project'
+import type { ProjectImage, ProjectImageOrientation } from './project'
 
 export const PROJECT_IMAGE_LIMITS = {
   maxBytes: 5 * 1024 * 1024,
@@ -11,6 +11,13 @@ export const PROJECT_IMAGE_LIMITS = {
 } as const
 
 export const PROJECT_IMAGE_ACCEPT = PROJECT_IMAGE_LIMITS.mimeTypes.join(',')
+
+export const PROJECT_IMAGE_VARIANTS = [
+  { name: 'thumb', width: 480 },
+  { name: 'display', width: 1200 },
+] as const
+
+export type ProjectImageVariantName = (typeof PROJECT_IMAGE_VARIANTS)[number]['name']
 
 export const PROJECT_IMAGE_ORIENTATIONS: {
   value: ProjectImageOrientation
@@ -86,4 +93,23 @@ export function swapImagePositions<T>(images: T[], from: number, to: number): T[
   next[from] = images[to]
   next[to] = images[from]
   return next
+}
+
+export function projectImageVariantKey(key: string, name: ProjectImageVariantName) {
+  const dot = key.lastIndexOf('.')
+  const base = dot > 0 ? key.slice(0, dot) : key
+  return `${base}-${name}.webp`
+}
+
+export function projectImageUrlForWidth(
+  image: Pick<ProjectImage, 'url' | 'sources'>,
+  width: number,
+) {
+  const sources = [...(image.sources ?? [])].sort((a, b) => a.width - b.width)
+  if (sources.length === 0) return image.url
+  return (sources.find((source) => source.width >= width) ?? sources[sources.length - 1]).url
+}
+
+export function listProjectImageUrls(image: Pick<ProjectImage, 'url' | 'sources'>) {
+  return [image.url, ...(image.sources ?? []).map((source) => source.url)]
 }
